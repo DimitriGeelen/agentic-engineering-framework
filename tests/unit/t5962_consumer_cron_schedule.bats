@@ -28,7 +28,9 @@ setup() {
 
 teardown() { rm -rf "$TEST_TEMP_DIR"; }
 
-DEFAULT_IDS="structural-30m traceability-hourly observations-6h oe-fast-30m oe-hourly oe-daily oe-weekly full-daily docs-daily retention-daily"
+DEFAULT_IDS="structural-30m traceability-hourly observations-6h oe-fast-30m oe-hourly oe-daily oe-weekly full-daily retention-daily"
+# T-5985: docs-daily left the default set; crontabs written before still carry it
+OLD_IDS="${DEFAULT_IDS% *} docs-daily retention-daily"
 
 ids() { python3 -c "import sys,yaml; print(' '.join(j['id'] for j in yaml.safe_load(open(sys.argv[1]))['jobs']))" "$REG"; }
 field() { python3 -c "import sys,yaml; print(next(j for j in yaml.safe_load(open(sys.argv[1]))['jobs'] if j['id']==sys.argv[2])[sys.argv[3]])" "$REG" "$1" "$2"; }
@@ -42,7 +44,7 @@ render() { python3 "$FRAMEWORK_ROOT/lib/cron_dry_run.py" "$CONSUMER" "$REG" "$CO
     run cron_import_crontab "$REG" "$CONSUMER"
     [ "$status" -eq 0 ]
     [ "$(grep -c '^IMPORTED ' <<< "$output")" -eq 10 ]
-    [ "$(ids)" = "$DEFAULT_IDS" ]
+    [ "$(ids)" = "$OLD_IDS" ]
     [ "$(field structural-30m schedule)" = "*/30 * * * *" ]
     [ "$(field structural-30m command)" = "fw audit --section structure,compliance,quality,discovery --cron 2>/dev/null" ]
     [ "$(field structural-30m name)" = "Task quality + structure integrity + discovery (every 30 min)" ]
@@ -130,7 +132,7 @@ Y
     [ "$status" -eq 0 ]
     grep -qx "PRESENT structural-30m" <<< "$output"
     grep -qx "COVERED oe-hourly by my-hourly" <<< "$output"
-    [ "$(grep -c '^ADDED ' <<< "$output")" -eq 8 ]
+    [ "$(grep -c '^ADDED ' <<< "$output")" -eq 7 ]
     cmp -n "$(wc -c < "$TEST_TEMP_DIR/before")" "$REG" "$TEST_TEMP_DIR/before"
     [[ "$(field full-daily command)" == *"agentic-cron-full-daily-my_proj.lock -c 'fw audit --cron'"* ]]
     [ ! -e "$SRC" ]
@@ -152,7 +154,7 @@ Y
 
 @test "default set covers the same jobs as audit.sh's pre-registry template" {
     # Two texts, one set: the template still serves projects without a registry.
-    bash "$FRAMEWORK_ROOT/tests/fixtures/t5962-old-crontab.sh" "$CONSUMER" > "$SRC"
+    bash "$FRAMEWORK_ROOT/tests/fixtures/t5962-old-crontab.sh" "$CONSUMER" current > "$SRC"
     printf 'jobs: []\n' > "$REG"
     cron_import_crontab "$REG" "$CONSUMER" >/dev/null
     want=$(what)

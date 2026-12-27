@@ -5571,6 +5571,14 @@ print(sum(1 for e in entries if (e.get('status') or 'pending') == 'pending'))
             echo -e "        Preview the default schedule: $(_emit_user_command "cron restore-defaults")"
             warnings=$((warnings + 1))
         fi
+        # T-5985: consumers scheduled before docs-daily left the default set still have it
+        local _cron_docs_id
+        for _cron_docs_id in $(cron_docs_into_vendored "$cron_registry" "$PROJECT_ROOT" || true); do
+            echo -e "  ${YELLOW}WARN${NC}  Cron job $_cron_docs_id writes the framework's own docs into the vendored .agentic-framework/ every run"
+            echo -e "        Pause it: $(_emit_user_command "cron pause $_cron_docs_id")  (or remove it from $cron_registry)"
+            echo -e "        Then: $(_emit_user_command "cron install")"
+            warnings=$((warnings + 1))
+        done
     fi
 
     # T-3281: orphaned deployed entries — the FOURTH cron drift class. The three

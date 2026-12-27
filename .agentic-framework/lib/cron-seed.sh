@@ -11,10 +11,11 @@
 # a lock (the AEF registry's slug-less lock names are single-project only).
 
 # T-5962: this file also holds the ONE definition of the default consumer audit
-# schedule (AUDIT_JOBS below) and three functions on it:
+# schedule (AUDIT_JOBS below) and the functions on it:
 #   cron_defaults_restore   `fw cron restore-defaults`: add the missing ones
 #   cron_defaults_any_audit doctor/audit: does the registry schedule any audit?
 #   cron_import_crontab     `fw upgrade`: carry a pre-registry crontab into a new registry
+#   cron_docs_into_vendored doctor: active `fw docs --all` jobs of a consumer (T-5985)
 # Upgrade never adds AUDIT_JOBS on its own: an existing consumer's unattended
 # automation is that consumer's operator's decision. `fw init` adds them to the
 # registry it creates (T-5968, operator 2026-12-26); nothing runs until the new
@@ -47,6 +48,15 @@ cron_defaults_restore() {
 cron_defaults_any_audit() {
     [ -f "$1" ] || return 1
     _cron_seed_py any-audit "$1" "$2" 2>/dev/null
+}
+
+# cron_docs_into_vendored <registry_path> <project_root>
+# T-5985: prints the ids of active jobs that regenerate the framework's component docs
+# into the project's vendored .agentic-framework/. Nothing for the framework repo.
+# Exit 1 when the registry cannot be read.
+cron_docs_into_vendored() {
+    [ -f "$1" ] || return 1
+    _cron_seed_py docs-into-vendored "$1" "$2" 2>/dev/null
 }
 
 # cron_import_crontab <registry_path> <project_root>
@@ -99,7 +109,9 @@ JOBS = [
 # ── T-5962: the default consumer audit schedule ───────────────────────────────
 # Job set: the crontab `fw audit schedule install` wrote into consumers before the
 # registry existed (agents/audit/audit.sh _cron_generate_source; T-184, T-196,
-# T-240, T-387). Minutes: moved off that template's :00/:30 collisions on the
+# T-240). Not docs-daily (T-387): it regenerates the framework's own docs, in a
+# consumer into the tracked vendored tree (T-5985); only AEF's registry has it.
+# Minutes: moved off that template's :00/:30 collisions on the
 # shared audit lock, as T-3070 did for the framework's own registry. Retention
 # goes by the date in the filename, not mtime, which git resets (T-658).
 def _audit_job(jid, name, schedule, args, task, desc):
@@ -132,8 +144,6 @@ AUDIT_JOBS = [
                "Weekly operational-effectiveness controls (Monday)."),
     _audit_job("full-daily", "Full audit (daily)", "2 8 * * *",
                "audit --cron", "T-184", "All audit sections."),
-    _audit_job("docs-daily", "Component docs regeneration (daily)", "15 8 * * *",
-               "docs --all", "T-387", "Regenerates the component reference docs."),
     {"id": "retention-daily", "name": "Cron audit file retention (daily)",
      "schedule": "0 9 * * *",
      "command": "python3 -c \"import os,datetime; "
@@ -146,7 +156,7 @@ AUDIT_JOBS = [
 SECTION_ID = {"structure": "structural-30m", "traceability": "traceability-hourly",
               "observations": "observations-6h", "oe-fast": "oe-fast-30m",
               "oe-hourly": "oe-hourly", "oe-daily": "oe-daily", "oe-weekly": "oe-weekly"}
-NOT_AUDIT = {"docs-daily", "retention-daily"}
+NOT_AUDIT = {"retention-daily"}
 
 
 def framework_id(command):
@@ -156,7 +166,7 @@ def framework_id(command):
     if m:
         sec = re.search(r"--section[=\s]+([\w-]+)", m.group(1))
         return SECTION_ID.get(sec.group(1)) if sec else "full-daily"
-    for pat, jid in ((r"\bfw\s+docs\s+--all\b", "docs-daily"),
+    for pat, jid in ((r"\bfw[\"']?\s+docs\s+--all\b", "docs-daily"),
                      (r"\bfw\s+sidecar\s+sweep\b", "sidecar-sweep-5m"),
                      (r"\bfw\s+index\s+reindex\b", "index-reindex-hourly"),
                      (r"\bfw\s+pickup\s+process\b", "pickup-process")):
@@ -165,6 +175,19 @@ def framework_id(command):
     if "audits/cron" in command and re.search(r"-delete\b|os\.remove|\brm\b", command):
         return "retention-daily"
     return None
+
+
+def docs_into_vendored(command):
+    """T-5985: does this command write the framework's component docs into the
+    project's vendored copy? Same project test as cron_fw_path (cron-registry.sh)."""
+    if framework_id(command) != "docs-daily":
+        return False
+    if all(os.path.isfile(os.path.join(project_root, f)) for f in ("FRAMEWORK.md", "bin/fw")):
+        return False  # the framework repo: its cron runs bin/fw on its own docs
+    if not os.path.isfile(os.path.join(project_root, ".agentic-framework", "bin", "fw")):
+        return False
+    out = re.search(r"\bDOCGEN_OUTPUT_DIR=(\S+)", command)
+    return not out or ".agentic-framework" in out.group(1)
 
 
 def dump_block(job):
@@ -227,6 +250,8 @@ def crontab_jobs(path, roots):
             why = f"ran as user {user}, the registry only renders root jobs"
         elif cmd.endswith(("&", ";")):
             why = "its command ends in a shell operator the renderer cannot append to"
+        elif not paused and docs_into_vendored(cmd):
+            why = "it writes the framework's own docs into the vendored .agentic-framework/"
         if why:
             job["status"] = "paused"
             job["description"] += f"; paused: {why}"
@@ -303,6 +328,10 @@ if not isinstance(data, dict) or not isinstance(data.get("jobs", []) or [], list
     print(f"ERROR {registry}: 'jobs' is not a list", file=sys.stderr)
     sys.exit(1)
 registered = [j for j in (data.get("jobs") or []) if isinstance(j, dict)]
+if mode == "docs-into-vendored":
+    print(" ".join(str(j.get("id")) for j in registered if j.get("status", "active") != "paused"
+                   and docs_into_vendored(str(j.get("command") or ""))))
+    sys.exit(0)
 present = {j.get("id") for j in registered}
 # T-5962: a default job re-entered by hand under another id still counts
 covered = {framework_id(str(j.get("command") or "")): j.get("id") for j in registered}

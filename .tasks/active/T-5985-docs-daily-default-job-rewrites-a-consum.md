@@ -1,10 +1,15 @@
 ---
 id: T-5985
-name: "docs-daily default job rewrites a consumer's tracked vendored docs (generator writes under FRAMEWORK_ROOT)"
+name: "docs-daily default job rewrites a consumer's tracked vendored docs (generator
+  writes under FRAMEWORK_ROOT)"
 description: >
-  AEF-ontology-agent be.123 finding (msg c9f66a51, their T-241): agents/docgen/generate-component.sh sets COMPONENTS_DIR and OUTPUT_DIR under FRAMEWORK_ROOT, which is .agentic-framework/ in a consumer, where docs/generated is tracked; restore-defaults/fw init (T-5962, T-5968) seed docs-daily, so a consumer's cron rewrites vendored tracked files daily. Fix: leave docs-daily out of consumer defaults, or point it at the project.
+  AEF-ontology-agent be.123 finding (msg c9f66a51, their T-241): agents/docgen/generate-component.sh
+  sets COMPONENTS_DIR and OUTPUT_DIR under FRAMEWORK_ROOT, which is .agentic-framework/
+  in a consumer, where docs/generated is tracked; restore-defaults/fw init (T-5962,
+  T-5968) seed docs-daily, so a consumer's cron rewrites vendored tracked files daily.
+  Fix: leave docs-daily out of consumer defaults, or point it at the project.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T14:23:43Z
-last_update: 2026-12-27T14:23:43Z
-date_finished: null
+last_update: '2026-12-27T15:09:59Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +55,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T15:09:59Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 1
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=1 
+      (body/components:component-fabric-incidental)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5985: docs-daily default job rewrites a consumer's tracked vendored docs (generator writes under FRAMEWORK_ROOT)
@@ -69,9 +92,9 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] In a consumer (FRAMEWORK_ROOT is a vendored `.agentic-framework/` under the project), neither `fw init`, `fw cron restore-defaults [--apply]` nor audit.sh's schedule template adds docs-daily; the framework repo's own registry and docs-daily are unchanged. Choose between (a) leaving docs-daily out of consumer defaults and (b) pointing the generator at the project's own cards and an untracked output; record the choice and why in Decisions
-- [ ] Defence in depth: `generate-component.sh` (or `fw docs --all`) refuses, with a clear message and a non-zero exit, to write under a vendored `.agentic-framework/` unless DOCGEN_OUTPUT_DIR names somewhere else
-- [ ] `fw doctor` WARNs in a consumer whose registry still has an active docs-daily writing into the vendored tree, naming `fw cron pause docs-daily` (or the removal)
+- [x] In a consumer (FRAMEWORK_ROOT is a vendored `.agentic-framework/` under the project), neither `fw init`, `fw cron restore-defaults [--apply]` nor audit.sh's schedule template adds docs-daily; the framework repo's own registry and docs-daily are unchanged. Choose between (a) leaving docs-daily out of consumer defaults and (b) pointing the generator at the project's own cards and an untracked output; record the choice and why in Decisions
+- [x] Defence in depth: `generate-component.sh` (or `fw docs --all`) refuses, with a clear message and a non-zero exit, to write under a vendored `.agentic-framework/` unless DOCGEN_OUTPUT_DIR names somewhere else
+- [x] `fw doctor` WARNs in a consumer whose registry still has an active docs-daily writing into the vendored tree, naming `fw cron pause docs-daily` (or the removal)
 - [ ] Tests: the consumer case for each surface above, the framework-repo control case, and the existing T-5962/T-5968 tests (including "default set covers the same jobs as audit.sh's pre-registry template", updated deliberately if the set changes); vendored copy in sync; cron registry check `out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"` passes
 
 ### Human
@@ -259,8 +282,21 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 550 bats tests/unit/t5985_docs_daily_not_in_consumers.bats > /tmp/.t5985-a.out 2>&1 && ! grep -qE "^not ok|# skip" /tmp/.t5985-a.out
+timeout 550 bats tests/unit/t5962_consumer_cron_schedule.bats tests/unit/t5968_init_seeds_audit_jobs.bats > /tmp/.t5985-b.out 2>&1 && ! grep -qE "^not ok|# skip" /tmp/.t5985-b.out
+timeout 550 bats tests/unit/t5962_upgrade_keeps_schedule.bats tests/unit/docgen_component.bats > /tmp/.t5985-c.out 2>&1 && ! grep -qE "^not ok|# skip" /tmp/.t5985-c.out
+bin/fw vendor self --check --task T-5985
+out=$(bin/fw doctor 2>&1); grep -q "Cron registry in sync" <<<"$out" && ! grep -q "Cron registry edited but not generated" <<<"$out"
 
 ## RCA
+
+**Symptom:** a consumer's `docs-daily` cron job (`fw docs --all`) rewrote about 2,000 tracked files under its vendored `.agentic-framework/docs/generated` every day (AEF-ontology-agent, be.123).
+
+**Root cause:** `generate-component.sh` reads and writes under FRAMEWORK_ROOT. In the framework repo that is the project; in a consumer it is the vendored copy. The job was written for the framework repo (T-387), then copied into the consumer schedule template, and from there into the default set that `restore-defaults` (T-5962) and `fw init` (T-5968) add.
+
+**Why structurally allowed:** the default set was tested for being the same as the old template, never for what each job writes in a consumer. The generator had no notion of a tree it must not write to, and the cron line discards stderr.
+
+**Prevention:** the generator refuses any output path inside a `.agentic-framework/`, whoever calls it; `tests/unit/t5985_docs_daily_not_in_consumers.bats` pins init, restore-defaults, the template, the upgrade import, the generator and doctor, with framework-repo controls.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -340,6 +376,20 @@ date_finished: null
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-27 — consumer defaults
+- **Chose:** (a) docs-daily leaves the default set and audit.sh's pre-registry template altogether. The framework repo keeps it through its own tracked registry, which these texts do not feed.
+- **Why:** the job documents the framework's components, which a consumer gets ready-made with each upgrade.
+- **Rejected:** (b) pointing the generator at the project's cards and an untracked output: a new feature nobody asked for, whose output nobody reads. Also a "framework repo only" condition in both texts: that repo has a registry, so the branch would never run.
+
+### 2026-12-27 — a docs job in a pre-registry crontab that `fw upgrade` imports
+- **Chose:** import it paused, with the reason printed, when the project has a vendored fw. Active jobs already in a registry are not changed; doctor WARNs and names `fw cron pause <id>`.
+- **Why:** the generator now refuses that job, so importing it active would schedule a daily failure. T-5962 already imports lines it cannot run safely as paused.
+- **Rejected:** dropping the line (T-5962 promises that no old job disappears).
+
+### 2026-12-27 — scope of the generator's refusal
+- **Chose:** refuse on the output path (absolute and symlink-resolved), for `--all` and for a single card.
+- **Why:** both write the same tracked tree, and DOCGEN_OUTPUT_DIR pointing back inside is the same damage.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -356,3 +406,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5985-docs-daily-default-job-rewrites-a-consum.md
 - **Context:** Initial task creation
+
+### 2026-12-27T15:09:56Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
