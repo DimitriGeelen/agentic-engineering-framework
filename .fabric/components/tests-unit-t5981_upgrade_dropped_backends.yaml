@@ -1,0 +1,21 @@
+id: tests/unit/t5981_upgrade_dropped_backends.bats
+name: t5981_upgrade_dropped_backends
+type: script
+subsystem: tests
+location: tests/unit/t5981_upgrade_dropped_backends.bats
+tags: []
+
+purpose: "T-5981: fw upgrade tells a consumer which review backends its ledgers name that the registry it is left with does not have (T-3773 moved an estate's own out of the shipped file)."
+purpose_source: header-comment
+
+depends_on:
+  # Format: - target: <relative-path>
+  #          type: calls|reads|writes|triggers|renders
+  []
+
+depended_by:
+  # Same format as depends_on — filled by enrich.py or manually
+  []
+
+last_verified: 2026-12-27
+created_by: unknown

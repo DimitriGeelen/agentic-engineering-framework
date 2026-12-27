@@ -1,10 +1,16 @@
 ---
 id: T-5981
-name: "Upgrade silently drops a consumer's estate review backends (T-3773): no warning when seats it used leave the vendored registry"
+name: "Upgrade silently drops a consumer's estate review backends (T-3773): no warning
+  when seats it used leave the vendored registry"
 description: >
-  010-termlink be.122 follow-up (msg 87489a19): after re-vendoring, codex/antigravity/opencode/mistral-vibe left their registry (moved to our non-vendored estate overlay in be.116); with no ESTATE and no overlay, estate-status says PASS 'none declared', kind-vendors lists only claude and ollama-loop, and the judge proposed paid openrouter seats. fw upgrade and doctor should WARN when the project's cost or run ledgers name a backend the registry no longer has, and name the migration.
+  010-termlink be.122 follow-up (msg 87489a19): after re-vendoring, codex/antigravity/opencode/mistral-vibe
+  left their registry (moved to our non-vendored estate overlay in be.116); with no
+  ESTATE and no overlay, estate-status says PASS 'none declared', kind-vendors lists
+  only claude and ollama-loop, and the judge proposed paid openrouter seats. fw upgrade
+  and doctor should WARN when the project's cost or run ledgers name a backend the
+  registry no longer has, and name the migration.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +44,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T12:42:44Z
-last_update: 2026-12-27T12:42:44Z
-date_finished: null
+last_update: '2026-12-27T12:43:53Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +56,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T12:43:53Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 4
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=4 (body:fw-audit-or-doctor);
+      D3=0 (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5981: Upgrade silently drops a consumer's estate review backends (T-3773): no warning when seats it used leave the vendored registry
@@ -69,10 +92,10 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `estate_status()` (or a sibling check it reports through) WARNs when a backend id named in the project's committed review ledgers (`.context/costs/reviews.jsonl`, and the review run or dispatch ledgers if they name backends) is in neither the shipped registry nor the estate file, naming each id and the two migration routes; with no such ids the result is unchanged
-- [ ] `fw upgrade` prints the same WARN after it re-vendors, if any id is missing (dry run too); it never edits the estate file or ESTATE itself
-- [ ] Tests: 010's shape (ledger rows for codex/opencode, no ESTATE, no estate file) WARNs naming both; a project whose ledger names only shipped backends stays PASS; our own repo (ESTATE ring20, 4 entries) stays PASS; a malformed ledger line does not crash the check
-- [ ] Existing T-3773 tests and `fw doctor` / `fw audit` review sections unchanged for this repo; vendored copy in sync
+- [x] `estate_status()` (or a sibling check it reports through) WARNs when a backend id named in the project's committed review ledgers (`.context/costs/reviews.jsonl`, and the review run or dispatch ledgers if they name backends) is in neither the shipped registry nor the estate file, naming each id and the two migration routes; with no such ids the result is unchanged
+- [x] `fw upgrade` prints the same WARN after it re-vendors, if any id is missing (dry run too); it never edits the estate file or ESTATE itself
+- [x] Tests: 010's shape (ledger rows for codex/opencode, no ESTATE, no estate file) WARNs naming both; a project whose ledger names only shipped backends stays PASS; our own repo (ESTATE ring20, 4 entries) stays PASS; a malformed ledger line does not crash the check
+- [x] Existing T-3773 tests and `fw doctor` / `fw audit` review sections unchanged for this repo; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -259,6 +282,10 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 -m pytest -q tests/unit/test_t5981_dropped_backends.py tests/unit/test_t3773_estate_backends.py
+timeout 300 bats tests/unit/t5981_upgrade_dropped_backends.bats > /tmp/.t5981-bats 2>&1 && ! grep -q "^not ok" /tmp/.t5981-bats && ! grep -q "# skip" /tmp/.t5981-bats
+bash -n lib/upgrade.sh
+bin/fw vendor self --check --task T-5981
 
 ## RCA
 
@@ -275,6 +302,13 @@ date_finished: null
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+**Symptom:** after re-vendoring be.101 -> be.122, 010-termlink's review panels lost four seats and the judge proposed paid openrouter seats; `fw upgrade` said nothing and `estate-status` said PASS "none declared".
+
+**Root cause:** T-3773 removed four entries from a file that `fw upgrade` replaces in every consumer. The new check (`estate_status`) looked only at what the project declares now (ESTATE, estate file), never at what it had been using, so "never had any" and "just lost four" gave the same PASS.
+
+**Why structurally allowed:** the T-3773 tests covered a consumer with no history ("ships no estate entry, says none declared") and this repo, which received the overlay in the same change. No test had a consumer with ledger rows for the removed ids, so the removal's effect on existing users was not measured.
+
+**Prevention:** the project's own review ledgers are now compared with its registry on every `fw doctor`, `fw audit` and `fw upgrade` (dry run too), so any later removal of a shipped backend is reported to the projects that used it, whatever its id. Pinned by `tests/unit/test_t5981_dropped_backends.py` and `tests/unit/t5981_upgrade_dropped_backends.bats`.
 
 ## Evolution
 
@@ -356,3 +390,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5981-upgrade-silently-drops-a-consumers-estat.md
 - **Context:** Initial task creation
+
+### 2026-12-27T12:43:51Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
