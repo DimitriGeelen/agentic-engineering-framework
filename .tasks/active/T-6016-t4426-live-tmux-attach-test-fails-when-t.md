@@ -6,10 +6,10 @@ description: >
   TERM the attach fails and no redraw is seen. Passes with TERM set. Tip-only failure
   in T-6010.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, test, v1.8.16]
 components: []
 related_tasks: [T-6010, T-5059]
@@ -41,7 +41,7 @@ origin: {kind: "agent"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T22:22:14Z
-last_update: '2026-12-27T22:46:03Z'
+last_update: 2026-12-27T22:46:59Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -100,8 +100,8 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The file passes with TERM unset (`env -u TERM bats tests/unit/t4426_claude_fw_tmux_redraw.bats`)
-- [ ] The read-only half fails when the client does not attach
+- [x] The file passes with TERM unset (`env -u TERM bats tests/unit/t4426_claude_fw_tmux_redraw.bats`)
+- [x] The read-only half fails when the client does not attach
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -288,8 +288,15 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 120 env -u TERM bats tests/unit/t4426_claude_fw_tmux_redraw.bats
+timeout 120 env TERM=xterm-256color bats tests/unit/t4426_claude_fw_tmux_redraw.bats
 
 ## RCA
+
+**Symptom:** the T-5059 live case fails in the suite and the nightly run, and passes from a terminal.
+**Root cause:** the case attaches a real tmux client and took `TERM` from its caller. Without it tmux answers `open terminal failed: terminal does not support clear` and no client attaches, so the writable half sees no ^L.
+**Why structurally allowed:** the attach sent its output to /dev/null and ignored its exit code, and the test was written and closed from a session that has `TERM`. The read-only half passed without any client, so half of the case measured nothing and did not say so.
+**Prevention:** the attach helper sets `TERM` itself, and each half first checks on the tmux server that a client of the right kind is attached. With `TERM` removed from the helper, the read-only half fails with "the read-only client did not attach".
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -385,3 +392,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-6016-t4426-live-tmux-attach-test-fails-when-t.md
 - **Context:** Initial task creation
+
+### 2026-12-27T22:46:59Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

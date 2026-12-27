@@ -25,6 +25,26 @@ teardown() {
     rm -rf "$T"
 }
 
+# _attach OUT [attach flags]: attach a tmux client for 2 s on a pseudo-terminal, and write to OUT
+# what the server says of that client (client_readonly: 1 or 0). OUT is empty when none attached.
+# TERM is set here because cron and the unit suite run without it, and tmux then refuses to
+# attach (T-6016).
+# script(1) forwards end-of-input as Ctrl-D: keep its stdin open past the attach, or a
+# writable client types EOF into `cat -v` and the pane exits before the hook's ^L lands.
+_attach() {
+    local out="$1" i; shift
+    : > "$out"
+    sleep 4 | TERM=xterm-256color script -qec "timeout 2 tmux -L $SOCK attach $* -t '$name'" \
+        /dev/null >/dev/null 2>&1 &
+    for ((i = 0; i < 40; i++)); do
+        tmux -L "$SOCK" list-clients -F '#{client_readonly}' > "$out" 2>/dev/null || true
+        [ -s "$out" ] && break
+        sleep 0.1
+    done
+    wait "$!" || true
+    sleep 1.5
+}
+
 # Run claude-fw on a pseudo-terminal (script -qc), with the fake tmux first on PATH.
 _run_tty() {
     run env -u TMUX -u FW_CLAUDE_FW_IN_TMUX -u FW_DISPATCHED_WORKER -u TL_CLAUDE_ENABLED \
@@ -162,16 +182,15 @@ _run_tty() {
             tmux -L "$SOCK" "set-hook" "${g[@]}"
         fi
     done
-    # A read-only viewer attaches and leaves: the agent's pane must receive nothing.
-    # script(1) forwards end-of-input as Ctrl-D: keep its stdin open past the attach, or a
-    # writable client types EOF into `cat -v` and the pane exits before the hook's ^L lands.
-    sleep 4 | script -qec "timeout 2 tmux -L $SOCK attach -r -t '$name'" /dev/null >/dev/null 2>&1 || true
-    sleep 1.5
+    # A read-only viewer attaches and leaves: the agent's pane must receive nothing. That says
+    # something only if the viewer was really there, so check the client first.
+    _attach "$T/readonly.client" -r
+    [ "$(cat "$T/readonly.client")" = 1 ] || { echo "the read-only client did not attach"; false; }
     tmux -L "$SOCK" capture-pane -p -t "$name:" > "$T/readonly.txt"
     ! grep -q '\^L' "$T/readonly.txt" || false
     # Control: the operator's own (writable) attach still redraws.
-    sleep 4 | script -qec "timeout 2 tmux -L $SOCK attach -t '$name'" /dev/null >/dev/null 2>&1 || true
-    sleep 1.5
+    _attach "$T/writable.client"
+    [ "$(cat "$T/writable.client")" = 0 ] || { echo "the writable client did not attach"; false; }
     tmux -L "$SOCK" capture-pane -p -t "$name:" > "$T/writable.txt"
     grep -q '\^L' "$T/writable.txt"
 }
