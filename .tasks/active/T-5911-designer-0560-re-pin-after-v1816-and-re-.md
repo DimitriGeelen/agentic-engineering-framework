@@ -10,10 +10,10 @@ description: >
   the be tag on bleeding-edge if the operator prefers), verify the T-5865 item, and
   check AUTHORING section 2 on which ids a save keeps.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: later
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -44,7 +44,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-25T19:17:34Z
-last_update: '2026-12-25T19:31:20Z'
+last_update: 2026-12-26T23:57:00Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -103,9 +103,11 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Designer re-pinned to 832's 0.56 tag by pull-at-tag; artifact, kit SHA256SUMS and validator hashes recorded in the commit, as in T-5898
-- [ ] `docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml` equals 832's mapping at sha256 1a74e147… (or a later one 832 names), with E-XML-IO-EXPECT-NULL-CONFLICT, E-XML-IO-EXPECT-ABSENT-CONFLICT and W-XML-IO-TYPE-UNKNOWN; the md twin updated
-- [ ] `tests/unit/test_t5189_validator_refusal_mapping.py` passes
+- [x] Designer re-pinned to 832's 0.56 tag by pull-at-tag; artifact, kit SHA256SUMS and validator hashes recorded in the commit, as in T-5898
+  - Evidence: commit 0899df212 (artifact 905da71d, kit SHA256SUMS b009006e, validator c6258e1f)
+- [x] `docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml` equals 832's mapping at sha256 1a74e147… (or a later one 832 names), with E-XML-IO-EXPECT-NULL-CONFLICT, E-XML-IO-EXPECT-ABSENT-CONFLICT and W-XML-IO-TYPE-UNKNOWN; the md twin updated
+  - Evidence: equal except the three `sources.validator` header lines, which name our vendored validator (test_t5189 requires it; same as T-5828). Our file hashes to 2fdbb59e; with 832's three lines put back it hashes to 1a74e147 (second verification command)
+- [x] `tests/unit/test_t5189_validator_refusal_mapping.py` passes
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -292,6 +294,13 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bin/fw designer status > /tmp/.t5911 2>&1 && grep -q "0.56.0-be.2" /tmp/.t5911 && grep -q "sha256 matches pin" /tmp/.t5911 && grep -q "names validator 0.56.0-be.2" /tmp/.t5911
+sed -e 's#validate-workflow-0.56.0-be.2.py#validate-workflow-0.54.0.py#' -e 's#^    version: 0.56.0-be.2$#    version: 0.54.0#' -e 's#c6258e1fb7ef2da9f1a7d9d5ee3f252b05ae3b37e3f6be6f54fd1402a9457eea#68dad58456356f0b40bd2a17b47d0dc6aa2740f73e22d52e5a896a5de0939535#' docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml | sha256sum > /tmp/.t5911m && grep -q "^1a74e147a488aac64a7eb77665da128ac5b87265694f5c325982019c16f5e249 " /tmp/.t5911m
+python3 -m pytest -q tests/unit/test_t5189_validator_refusal_mapping.py > /tmp/.t5911b 2>&1 && grep -q passed /tmp/.t5911b && ! grep -q failed /tmp/.t5911b
+python3 lib/designer_store.py check .context/designer/projects
+python3 tools/field_catalog.py check
+tools/designer-published-shas.sh --check
+bin/fw vendor self --check --task T-5911
 
 ## RCA
 
@@ -389,3 +398,7 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5911-designer-0560-re-pin-after-v1816-and-re-.md
 - **Context:** Initial task creation
+
+### 2026-12-26T23:56:51Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: later → now (auto-sync)
