@@ -1,0 +1,88 @@
+# ============================================================================
+# EPISODIC MEMORY - T-6000: Fabric normalize keeps an inverse kind in depends_on as its reversed forward kind after moving it (tested_by -> tests, edge doubled and reversed)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T17:48:40Z
+# ============================================================================
+
+task_id: T-6000
+task_name: "Fabric normalize keeps an inverse kind in depends_on as its reversed forward kind after moving it (tested_by -> tests, edge doubled and reversed)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-27T17:38:23Z
+completed: 2026-12-27T17:46:36Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T18:39:04+01:00
+last_commit: 2026-12-27T18:44:03+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and criteria (010 field report). fabric normalize reads a mirrored inverse edge as one relation, no reversed copy
+
+# Key outcomes
+outcomes:
+  - 'Root cause confirmed in Decisions (which path in `normalize()` left the reversed copy), with a fixture reproducing 010''s card'
+  - 'A flipped relation read from `depends_on` never leaves a forward-named copy in the reading card''s `depends_on`; with a source card it moves there, without one it is kept as an external relation in the right direction and reported'
+  - 'Tests: 010''s shape with no source card and with a source card, for tested_by and at least one other flipped alias (e.g. called_by); each fails before the fix; a second normalize run changes nothing; existing T-5608, T-5609, T-5616, T-5619, T-5620, T-5977, T-5978 tests stay green; our own cards'' lint and dry-run counts unchanged; vendored copy in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-27 — Root cause: hypothesis disproved, mirror entry confirmed'
+  - decision: '2026-12-27 — How a mirror entry is read'
+    chose: 'S''s `depended_by` {C, kind} is read as "S kind C" when C''s `depends_on` names S with the inverse of the same declared kind and C does not itself author the forward kind. Its note and extra fields are merged into the edge.'
+    rationale: 'only forward edges are authored; a real "C tests S" would stand on C''s card. Dropping the entry outright would lose its note.'
+    alternatives_rejected: ['treating every opposite-direction pair as a duplicate. Our own cards have 51 such pairs of the same kind.']
+  - decision: '2026-12-27 — Tests before the fix'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/fabric/lib/normalize.py'
+  - '.tasks/active/T-6000-fabric-normalize-keeps-an-inverse-kind-i.md'
+  - 'agents/fabric/lib/normalize.py'
+  - 'tests/unit/test_t6000_flipped_edge_mirror.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T18:39:04'
+    action: 'T-6000: context and criteria (010 field report)'
+  - time: '2026-12-27T18:44:03'
+    action: 'T-6000: fabric normalize reads a mirrored inverse edge as one relation, no reversed copy'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 8 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [fabric, bug, field]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 8
+  commits: 3
+  files_changed: 7
+  lines_added: 813
+  lines_removed: 20
+  footprint_refreshed_at: '2026-12-27T17:48:59Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-6000-fabric-normalize-keeps-an-inverse-kind-i.md
+generated_by: context-agent-hybrid
