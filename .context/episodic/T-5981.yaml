@@ -1,0 +1,93 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5981: Upgrade silently drops a consumer's estate review backends (T-3773): no warning when seats it used leave the vendored registry
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T13:13:42Z
+# ============================================================================
+
+task_id: T-5981
+task_name: "Upgrade silently drops a consumer's estate review backends (T-3773): no warning when seats it used leave the vendored registry"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-27T12:42:44Z
+completed: 2026-12-27T13:12:19Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T13:43:34+01:00
+last_commit: 2026-12-27T14:01:15+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and criteria (010 be.122 follow-up, estate seats dropped silently). warn when the review ledgers name backends the registry no longer has (doctor, audit, fw upgrade). vendor sync. criteria ticked, RCA, verification commands, test cards
+
+# Key outcomes
+outcomes:
+  - '`estate_status()` (or a sibling check it reports through) WARNs when a backend id named in the project''s committed review ledgers (`.context/costs/reviews.jsonl`, and the review run or dispatch ledgers if they name backends) is in neither the shipped registry nor the estate file, naming each id and the two migration routes; with no such ids the result is unchanged'
+  - '`fw upgrade` prints the same WARN after it re-vendors, if any id is missing (dry run too); it never edits the estate file or ESTATE itself'
+  - 'Tests: 010''s shape (ledger rows for codex/opencode, no ESTATE, no estate file) WARNs naming both; a project whose ledger names only shipped backends stays PASS; our own repo (ESTATE ring20, 4 entries) stays PASS; a malformed ledger line does not crash the check'
+  - 'Existing T-3773 tests and `fw doctor` / `fw audit` review sections unchanged for this repo; vendored copy in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/review_cost.py'
+  - '.agentic-framework/lib/upgrade.sh'
+  - '.fabric/components/tests-unit-t5981_upgrade_dropped_backends.yaml'
+  - '.fabric/components/tests-unit-test_t5981_dropped_backends.yaml'
+  - '.tasks/active/T-5981-upgrade-silently-drops-a-consumers-estat.md'
+  - 'lib/review_cost.py'
+  - 'lib/upgrade.sh'
+  - 'tests/unit/t5981_upgrade_dropped_backends.bats'
+  - 'tests/unit/test_t5981_dropped_backends.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T13:43:34'
+    action: 'T-5981: context and criteria (010 be.122 follow-up, estate seats dropped silently)'
+  - time: '2026-12-27T13:54:31'
+    action: 'T-5981: warn when the review ledgers name backends the registry no longer has (doctor, audit, fw upgrade)'
+  - time: '2026-12-27T13:55:16'
+    action: 'T-5981: vendor sync'
+  - time: '2026-12-27T14:01:15'
+    action: 'T-5981: criteria ticked, RCA, verification commands, test cards'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 29 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [be122-field, bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 29
+  commits: 5
+  files_changed: 12
+  lines_added: 932
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-27T13:13:58Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5981-upgrade-silently-drops-a-consumers-estat.md
+generated_by: context-agent-hybrid

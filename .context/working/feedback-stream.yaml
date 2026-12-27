@@ -66656,3 +66656,21 @@ scan_id: R-e6f91c1e
 task_id: T-5980
 payload:
   task_file: .tasks/active/T-5980-re-pin-workflow-designer-0560-be2---stab.md
+---
+kind: scan_emitted
+timestamp: '2026-12-27T13:13:23Z'
+scan_id: R-58b1343d
+task_id: T-5981
+payload:
+  overall: CONCERN
+  finding_count: 1
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-27T13:13:23Z'
+scan_id: R-58b1343d
+task_id: T-5981
+payload:
+  task_file: .tasks/active/T-5981-upgrade-silently-drops-a-consumers-estat.md
