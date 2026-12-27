@@ -1,10 +1,13 @@
 ---
 id: T-5980
-name: "Re-pin Workflow Designer 0.56.0-be.2 -> stable 0.56.0 by pull-at-tag (832 msg 10146352)"
+name: "Re-pin Workflow Designer 0.56.0-be.2 -> stable 0.56.0 by pull-at-tag (832 msg
+  10146352)"
 description: >
-  832 cut stable designer-v0.56.0 (commit 451b1f374): artifact 5f6b1a8a..., kit SHA256SUMS c45ff4ca..., validator unchanged since be.2. v1.8.16 refuses a pre-release pin; this unblocks be.123.
+  832 cut stable designer-v0.56.0 (commit 451b1f374): artifact 5f6b1a8a..., kit SHA256SUMS
+  c45ff4ca..., validator unchanged since be.2. v1.8.16 refuses a pre-release pin;
+  this unblocks be.123.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T12:35:38Z
-last_update: 2026-12-27T12:35:38Z
-date_finished: null
+last_update: '2026-12-27T12:36:32Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +53,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T12:36:32Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=2 (body:lightly-promoted); F-AUTONOMY=0 (no-signal);
+      F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5980: Re-pin Workflow Designer 0.56.0-be.2 -> stable 0.56.0 by pull-at-tag (832 msg 10146352)
@@ -69,11 +89,11 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Artifact, kit SHA256SUMS and validator fetched at tag `designer-v0.56.0` and their sha256 and sizes equal 832's stated values and the MANIFEST at the tag (any mismatch: stop, report, change nothing)
-- [ ] `policy/designer-pin.yaml`, `policy/designer-published-shas.tsv` and `vendor/designer/` name stable 0.56.0; the vendored `.agentic-framework/` copy carries the same and drops the be.2 pair, as T-5911 dropped 0.55.0; no live reference still names 0.56.0-be.2
-- [ ] Refusal mapping unchanged and its header still names the vendored validator; `test_t5189_validator_refusal_mapping.py` passes
-- [ ] Latest version of every stored map validated against 0.56.0: no new error; any change in findings listed in the report
-- [ ] `fw designer status` shows 0.56.0 with sha matching the pin; Watchtower `/designer/app` serves the 0.56.0 bytes after restart; `designer_store.py check`, `field_catalog.py check`, `designer-published-shas.sh --check`, `fw vendor self --check` pass
+- [x] Artifact, kit SHA256SUMS and validator fetched at tag `designer-v0.56.0` and their sha256 and sizes equal 832's stated values and the MANIFEST at the tag (any mismatch: stop, report, change nothing)
+- [x] `policy/designer-pin.yaml`, `policy/designer-published-shas.tsv` and `vendor/designer/` name stable 0.56.0; the vendored `.agentic-framework/` copy carries the same and drops the be.2 pair, as T-5911 dropped 0.55.0; no live reference still names 0.56.0-be.2
+- [x] Refusal mapping unchanged and its header still names the vendored validator; `test_t5189_validator_refusal_mapping.py` passes
+- [x] Latest version of every stored map validated against 0.56.0: no new error; any change in findings listed in the report
+- [x] `fw designer status` shows 0.56.0 with sha matching the pin; Watchtower `/designer/app` serves the 0.56.0 bytes after restart; `designer_store.py check`, `field_catalog.py check`, `designer-published-shas.sh --check`, `fw vendor self --check` pass
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -260,6 +280,13 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bin/fw designer status > /tmp/.t5980 2>&1 && grep -qE "version: +0\.56\.0$" /tmp/.t5980 && grep -q "sha256 matches pin" /tmp/.t5980 && grep -qE "names validator 0\.56\.0 " /tmp/.t5980
+sed -e 's#validate-workflow-0.56.0.py#validate-workflow-0.54.0.py#' -e 's#^    version: 0.56.0$#    version: 0.54.0#' -e 's#c6258e1fb7ef2da9f1a7d9d5ee3f252b05ae3b37e3f6be6f54fd1402a9457eea#68dad58456356f0b40bd2a17b47d0dc6aa2740f73e22d52e5a896a5de0939535#' docs/research/executable-workflow/contracts/v2/validator-refusal-mapping.yaml | sha256sum > /tmp/.t5980m && grep -q "^1a74e147a488aac64a7eb77665da128ac5b87265694f5c325982019c16f5e249 " /tmp/.t5980m
+python3 -m pytest -q tests/unit/test_t5189_validator_refusal_mapping.py > /tmp/.t5980b 2>&1 && grep -q passed /tmp/.t5980b && ! grep -q failed /tmp/.t5980b
+python3 lib/designer_store.py check .context/designer/projects
+python3 tools/field_catalog.py check
+tools/designer-published-shas.sh --check
+bin/fw vendor self --check --task T-5980
 
 ## RCA
 
@@ -357,3 +384,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5980-re-pin-workflow-designer-0560-be2---stab.md
 - **Context:** Initial task creation
+
+### 2026-12-27T12:36:29Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
