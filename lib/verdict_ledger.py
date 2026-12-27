@@ -3804,7 +3804,7 @@ def _identity_keys(identity: str) -> set[str]:
 _TRAILER_RE = re.compile(r"^\s*Co-Authored-By:\s*(.+?)\s*$", re.IGNORECASE | re.MULTILINE)
 #: The registers this ledger and the cost log append to, and the operator's rulings and mention marks
 #: (lib/recorded_ruling.py, lib/mention_mark.py). A commit is a review record, not the task's work,
-#: only when it adds whole rows to these or new evidence reports (`_records_only`).
+#: only when it adds whole rows to these or new evidence reports (`_records_only`, which has the exceptions).
 _REGISTERS = frozenset(str(p) for p in (
     VERDICTS, RECORDED, REFUSALS, APPLIED, DISPATCHES, RUNS, COMPLETIONS, ACKS, COMMIT_ERRORS,
     DISCARDED, VISION_PROBES, review_policy.COST_LEDGER,
@@ -3949,12 +3949,68 @@ def _by_the_judge(c: commit_records.Commit) -> bool:
                 & {c.author, c.author_email, c.committer, c.committer_email})
 
 
+def _may_cite(row: dict | None, path: str) -> bool:
+    """Whether a line of VERDICTS cites `path`, itself or a directory it is in. A line that is no row, or
+    whose evidence is not of the shape the recorder writes, may."""
+    if row is None:
+        return True
+    ev, hashes = row.get("evidence") or [], row.get("evidence_sha256") or {}
+    if not isinstance(ev, list) or not isinstance(hashes, dict) or not all(isinstance(e, str) for e in ev):
+        return True
+    return any(n in (".", path) or path.startswith(f"{n}/") for n in map(os.path.normpath, [*ev, *hashes]))
+
+
+def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, changes: list[_Change],
+                                     rewrites: list[_Change]) -> bool:
+    """Whether the evidence files that commit `c` rewrote, emptied or deleted (`rewrites`, among all its
+    `changes`) are the reports of the judge who made it, first cited by the verdicts it records there.
+    T-5982, operator ruling 2026-12-27, "narrow the rule": such a commit is a review record, not work.
+    All of these hold:
+
+    - One judge made it. It adds verdict rows, and every one names a signed review dispatch of its task
+      and the worker derived from that dispatch; that worker is the commit's only author and committer.
+      That is how `_worker_fault` binds a row to its worker and its commit. The commit's author alone, or
+      the row's `worker` alone, is text anyone can write.
+    - Each file is that dispatch's report on a criterion of that task, `AC<n>-<dispatch id>.md`, and stays
+      a plain file or goes.
+    - A row added in this commit cites the file, by its exact path.
+    - No row that was recorded before cites it: none in the ledger this commit started from, and none
+      that HEAD's history added in a commit that does not come after this one (a parallel branch).
+
+    Whether the file still is what a green row hashed is asked of the row, as always (`_row_fault`).
+    Raises when git cannot answer. The registry and HEAD can change, so the answer is not kept."""
+    log = next((x for x in changes if x.path == str(VERDICTS)), None)
+    added = _added_rows(root, [log])[0] if log else None
+    rows = _jsonl(added or b"")
+    if not rows or not all(map(_is_verdict, rows)):
+        return False
+    did, task = str(rows[0]["dispatch_id"]), str(rows[0]["task"])
+    worker = worker_identity(did)
+    if {c.author.strip(), c.committer.strip()} != {worker} or any(
+            (r["dispatch_id"], r["task"], r.get("worker")) != (did, task, worker) for r in rows) \
+            or _provenance_fault(root, task, rows[0]):
+        return False
+    own = re.compile(rf"{re.escape(f'{REPORT_DIR}/{task}/')}AC[0-9]+-{re.escape(did)}\.md")
+    files = [x.path for x in rewrites]
+    if not all(own.fullmatch(x.path) and x.old_mode == _PLAIN and x.mode in (_PLAIN, _ABSENT)
+               and any(x.path in r["evidence"] for r in rows) for x in rewrites):
+        return False
+    before = b"" if log.old_mode == _ABSENT else _blobs(root, [log.old])[log.old]
+    if any(_may_cite(_parse_bytes(raw), f) for raw in _split_lines(before) if raw.strip() for f in files):
+        return False
+    return all(v.sha == c.sha or _is_ancestor(root, c.sha, v.sha)
+               for v in _versions(root, VERDICTS, _head_checked(root))
+               if any(_may_cite(_parse(ln), f) for ln in v.added for f in files))
+
+
 def _records_only(root: Path, c: commit_records.Commit, paths: list[str]) -> bool:
     """Whether commit `c`, which changed `paths`, is a review record and not work (T-5879 round 3):
     every change adds whole rows to one of _REGISTERS, adds a new evidence report as a plain file, or
     adds whole lines to a file the project declared (REVIEW_RECORD_FILES, `declared_record_files`; T-5972).
-    Rewriting or deleting any of them, any other file under .context/reviews/, a path outside the project,
-    a merge, and an answer git cannot give are work.
+    One more change is allowed: a judge's rewrite, emptying or deletion of its own evidence reports in the
+    commit that records the first verdicts citing them (`_judge_rewrites_its_own_evidence`; T-5982).
+    Any other rewrite or deletion of any of them, any other file under .context/reviews/, a path outside
+    the project, a merge, and an answer git cannot give are work.
 
     A commit by _JUDGE_IDENTITY is one only when it is what `commit_run_end` makes: rows their writers
     append (`_foreign_row`) added to the logs of _RUN_END_ROWS, and nothing else (round 5)."""
@@ -3971,10 +4027,13 @@ def _records_only(root: Path, c: commit_records.Commit, paths: list[str]) -> boo
             changes = _changes(root, c.sha)
             logs = [x for x in changes if x.path in _REGISTERS]
             added = _added_rows(root, logs)
+            rewrites = [x for x in changes if _EVIDENCE_RE.fullmatch(x.path) and x.old_mode != _ABSENT]
             ok = bool(changes) and None not in added and all(
-                (x.old_mode, x.mode) == (_ABSENT, _PLAIN) if _EVIDENCE_RE.fullmatch(x.path)
+                x in rewrites or (x.old_mode, x.mode) == (_ABSENT, _PLAIN) if _EVIDENCE_RE.fullmatch(x.path)
                 else x.path in others and _adds_lines(root, x)
                 for x in changes if x.path not in _REGISTERS)
+            if ok and rewrites:
+                return _judge_rewrites_its_own_evidence(root, c, changes, rewrites)
             if ok and _by_the_judge(c):
                 ok = len(logs) == len(changes) and all(
                     Path(x.path) in _RUN_END_ROWS and not _foreign_row(Path(x.path), rows)

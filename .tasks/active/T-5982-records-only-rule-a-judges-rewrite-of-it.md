@@ -8,7 +8,7 @@ description: >
   rewrote evidence files named for its own worker id while recording the verdicts
   citing them. Two-vendor review before shipping (be.124).
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T13:27:48Z
-last_update: '2026-12-27T13:31:34Z'
+last_update: 2026-12-27T13:50:56Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -100,8 +100,8 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `_records_only` admits a commit whose evidence changes are rewrites, emptyings or deletions of files named for the commit's own judge worker id (taken from the commit author or the rows' recorded worker, whichever the ledger already trusts for producer checks), only when the same commit adds the verdict rows that cite them; the decision point is one function with a docstring naming this task and the operator ruling
-- [ ] Still work: another worker's evidence file; an own-file rewrite with no verdict row in the commit; an own-file rewrite after an EARLIER commit's verdict cited that file; any non-records path; a merge
+- [x] `_records_only` admits a commit whose evidence changes are rewrites, emptyings or deletions of files named for the commit's own judge worker id (taken from the commit author or the rows' recorded worker, whichever the ledger already trusts for producer checks), only when the same commit adds the verdict rows that cite them; the decision point is one function with a docstring naming this task and the operator ruling
+- [x] Still work: another worker's evidence file; an own-file rewrite with no verdict row in the commit; an own-file rewrite after an EARLIER commit's verdict cited that file; any non-records path; a merge
 - [ ] Tests reproduce ring20's 14734e388 shape (passes) and each "still work" case (fails); they fail on the code before the fix where the case is new; all T-5879, T-5892, T-5904 and T-5972 tests stay green; our ledger audit 0 failures; vendored copy in sync
 - [ ] Two-vendor isolated review (codex + claude-code) of the change finds no unresolved HIGH or MEDIUM issue; bundle and findings under `.context/private/security/T-5982/`
 
@@ -290,8 +290,17 @@ bvp_scores_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+env -u FW_DISPATCHED_WORKER python3 -m pytest -q tests/unit/test_t5982_judge_rewrites_own_evidence.py > /tmp/.t5982a 2>&1 && grep -q passed /tmp/.t5982a
+env -u FW_DISPATCHED_WORKER python3 -m pytest -q tests/unit/test_t5972_declared_review_files.py tests/unit/test_t5879_run_end_and_operator_commits.py tests/unit/test_t5879_round5_derived_from_git.py > /tmp/.t5982b 2>&1 && grep -q passed /tmp/.t5982b
+python3 lib/verdict_ledger.py audit > /tmp/.t5982c 2>&1; grep -qE "row\(s\), 0 failure\(s\)" /tmp/.t5982c
+bin/fw vendor self --check --task T-5982
 
 ## RCA
+
+**Symptom:** ring20's audit fails three T-764 verdict rows as "reviewer is producer". The only commit that made the judge a producer is the one that recorded its own verdicts.
+**Root cause:** `_records_only` admitted an evidence file only when the commit created it. It did not ask whose report was rewritten, or whether any verdict relied on the old text. The rule protects evidence that a verdict already cites, and no verdict cited these reports before that commit.
+**Why structurally allowed:** the T-5879 rule was tested with rewrites after a verdict and rewrites by others, never with a judge rewriting its own uncited draft. Our own ledger has no commit of that shape, so our audit stayed at 0 failures.
+**Prevention:** `tests/unit/test_t5982_judge_rewrites_own_evidence.py` rebuilds ring20's commit and one case for each condition of the rule. Removing any single condition from the code makes at least one test fail.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -371,6 +380,26 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-27 — who the judge of a commit is
+- **Chose:** the commit's only author and committer must equal the worker of every verdict row it adds, and that worker must follow from a signed review dispatch for the row's task.
+- **Why:** this is how `_worker_fault` already binds a row to its worker and commit. The author name and the row's `worker` are each text anyone can write; the signed dispatch is not.
+- **Rejected:** the author alone, or the row alone. A clone without the signing key treats such a commit as work; every row fails there for lack of a verifiable dispatch anyway.
+
+### 2026-12-27 — which file names count
+- **Chose:** exactly `AC<n>-<dispatch id>.md` in the folder of the row's task.
+- **Why:** with a free stem (`<stem>-<dispatch id>.<ext>`, as screenshots had before the image store) one dispatch id can be the tail of another's file name.
+
+### 2026-12-27 — what "earlier" means
+- **Chose:** a verdict row cites the file earlier when it is in the ledger the commit started from, or was added in HEAD's history by a commit that does not come after this one. A row that cites a directory holding the file counts, and so does a line that cannot be read.
+- **Why:** the first part covers commits on refs that HEAD does not reach. The second covers a parallel branch.
+
+### 2026-12-27 — the content hash is not part of this rule
+- **Chose:** the rule asks that a row of the commit cites the file, not that the row's hash matches the new bytes.
+- **Why:** a deletion has no bytes to match, and `_row_fault` already refuses a green row whose evidence is not what it hashed. A non-green row can only keep a criterion open.
+
+### 2026-12-27 — open: ring20's emptied report
+- The rule needs every rewritten or emptied report to be cited by a row of the same commit. ring20's commit has three such reports and three rows, which fits, but its rows were not seen here. If no row cites the emptied report, that commit stays work. ring20 can check with `git show 14734e388 -- .context/reviews/verdicts.jsonl`.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -387,3 +416,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5982-records-only-rule-a-judges-rewrite-of-it.md
 - **Context:** Initial task creation
+
+### 2026-12-27T13:50:56Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
