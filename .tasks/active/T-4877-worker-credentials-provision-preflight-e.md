@@ -195,6 +195,11 @@ Back to EXPLORING by T-5228 triage (no IW questions filed). Waiting on: agent â€
 
 ## Updates
 
+### 2026-12-27 â€” ring20 local trial (their T-3188, under their T-3177 GO; msg 39a31363)
+- Built `scripts/agent-credential-probe.py`: per host it groups running claude processes into credential domains (user + config dir + login, or token by sha256 prefix) and makes ONE minimal "Reply READY" call per domain, as that user with that environment (smallest model, one turn, no session persistence, strict MCP config, empty temp cwd). Classes: ok / limit (authenticated, window exhausted, no alarm) / refused / error / no-session. Notifications only on class transitions. A second check lists by path any OAuth token in shell profiles or user settings.
+- Findings for this task: (1) `--bare` cannot be used for such a probe: it never reads OAuth logins. (2) Keep stdout and stderr apart: user settings can emit kilobytes of warnings on stderr, which hid the answer once joined and truncated. (3) Three runs over 4 domains left every live session logged in: same-host child calls did not disturb renewal. (4) The token check found one token in a login shell profile (a test user).
+- Their risk matrix rates no actor 6 or above; they will run it every 6 h on a timer once their reviewer signs off. Docs on their side: docs/reports/T-3188-risk-matrix.md, docs/reports/T-3177-credential-kind-rule.md.
+
 <!-- Auto-populated by git mining at task completion.
      Manual entries optional during execution. -->
 
