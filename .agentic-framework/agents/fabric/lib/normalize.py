@@ -31,7 +31,7 @@ listed, left untouched, and the command exits 1. Dry run by default; --apply
 writes. A second run changes nothing.
 
 `--lint` (fw fabric vocab-check, fw audit) reports an undeclared edge kind or
-node type and a depended_by that differs from the generated one; exit 1 on any.
+node type, an edge whose `type:` is missing or not a string (T-5977), and a depended_by that differs from the generated one; exit 1 on any.
 """
 
 from __future__ import annotations
@@ -128,6 +128,16 @@ def _extras(edge):
               if k not in ("target", "type", "description") and k not in EDGE_EXTRA_KEYS}
     out.update(others)  # unknown keys are kept as they are (edge_shape reports them)
     return out
+
+
+def _is_kind(k):
+    """False for a missing, empty or non-string `type:` (T-5977): no kind at all."""
+    return isinstance(k, str) and bool(k.strip())
+
+
+def _no_kind(edge):
+    """Why an edge has no kind, for a report line."""
+    return f"type {edge['type']!r} is not a kind name" if "type" in edge else "no type:"
 
 
 def _forward_mapping(kind):
@@ -442,6 +452,9 @@ def lint(cards):
             if not isinstance(e, dict):
                 continue
             k = e.get("type")
+            if not _is_kind(k):
+                findings.append((path, f"depends_on edge (-> {e.get('target')}) has {_no_kind(e)}"))
+                continue
             if k not in EDGE_KINDS:
                 findings.append((path, f"edge kind '{k}' (-> {e.get('target')}) is not declared"))
                 continue
@@ -454,6 +467,9 @@ def lint(cards):
             if not isinstance(e, dict):
                 continue
             k = e.get("type")
+            if not _is_kind(k):     # reported; nothing to compare with the generated list
+                findings.append((path, f"depended_by entry (<- {e.get('target')}) has {_no_kind(e)}"))
+                continue
             if k not in REVERSE_EDGE_TYPE.values():
                 findings.append((path, f"depended_by kind '{k}' (<- {e.get('target')}) is not declared"))
             if idx.resolve(e.get("target")) is None:

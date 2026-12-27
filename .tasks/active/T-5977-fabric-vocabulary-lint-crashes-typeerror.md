@@ -1,10 +1,14 @@
 ---
 id: T-5977
-name: "Fabric vocabulary lint crashes (TypeError) on a depended_by entry with no type: instead of reporting a finding"
+name: "Fabric vocabulary lint crashes (TypeError) on a depended_by entry with no type:
+  instead of reporting a finding"
 description: >
-  010-termlink be.122 field report (msg 9e95c4a2): normalize.py lint() adds (target, None) to the have set; sorted(have - expected) compares None with str and raises; --lint exits 1 with no ##VOCAB_FINDINGS## line, audit FAILs 'did not run', pre-push blocked their upgrade commit
+  010-termlink be.122 field report (msg 9e95c4a2): normalize.py lint() adds (target,
+  None) to the have set; sorted(have - expected) compares None with str and raises;
+  --lint exits 1 with no ##VOCAB_FINDINGS## line, audit FAILs 'did not run', pre-push
+  blocked their upgrade commit
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +42,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T11:34:00Z
-last_update: 2026-12-27T11:34:00Z
-date_finished: null
+last_update: '2026-12-27T11:35:37Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +54,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T11:35:37Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 4
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=4 (body:fw-audit-or-doctor);
+      D3=0 (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5977: Fabric vocabulary lint crashes (TypeError) on a depended_by entry with no type: instead of reporting a finding
@@ -69,9 +90,9 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `lint()` reports a `depended_by` or `depends_on` entry whose `type:` is missing or not a string as a finding naming the card and target, and does not raise; such an entry is not compared in the generated-vs-have check
-- [ ] `normalize.py --lint` on a fixture with such entries prints the `##VOCAB_FINDINGS##` line and exits as it does for other findings; the consumer audit grades it WARN (T-5616), not "did not run"
-- [ ] A test reproduces 010's case (entries with `relationship:` and no `type:`) and fails on the code before the fix; existing T-5608/T-5616/T-5619/T-5620 tests stay green; vendored copy in sync
+- [x] `lint()` reports a `depended_by` or `depends_on` entry whose `type:` is missing or not a string as a finding naming the card and target, and does not raise; such an entry is not compared in the generated-vs-have check
+- [x] `normalize.py --lint` on a fixture with such entries prints the `##VOCAB_FINDINGS##` line and exits as it does for other findings; the consumer audit grades it WARN (T-5616), not "did not run"
+- [x] A test reproduces 010's case (entries with `relationship:` and no `type:`) and fails on the code before the fix; existing T-5608/T-5616/T-5619/T-5620 tests stay green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -259,7 +280,16 @@ date_finished: null
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+python3 -m pytest -q tests/unit/test_t5977_lint_untyped_edges.py tests/unit/test_t5608_fabric_normalize.py tests/unit/test_t5619_normalize_kinds.py tests/unit/test_t5620_normalize_legacy.py
+timeout 600 bats tests/unit/t5609_upgrade_fabric_normalize.bats tests/unit/t5616_fabric_vocab_consumer_warn.bats > /tmp/.t5977-bats 2>&1 && ! grep -qE "^not ok|# skip" /tmp/.t5977-bats
+bin/fw vendor self --check
+
 ## RCA
+
+**Symptom:** `fw fabric vocab-check` died with `TypeError: '<' not supported between 'NoneType' and 'str'` on 010-termlink's cards; no `##VOCAB_FINDINGS##` line, so the audit FAILed "did not run" and pre-push blocked their upgrade commit.
+**Root cause:** `lint()` recorded the finding for an untyped `depended_by` entry but still put `(target, None)` into the set it compares with the generated list. When the same card also held a typed entry for the same target (their old `type: _by`), `sorted()` had to order None against a str. A list- or mapping-valued `type:` failed earlier, as an unhashable set member, on both sides.
+**Why structurally allowed:** every lint fixture had string kinds, so "undeclared kind" was tested but "no kind" was not; the code assumed the YAML value is a string.
+**Prevention:** `tests/unit/test_t5977_lint_untyped_edges.py` runs missing, empty, number, boolean, list and mapping `type:` values through both sides, plus 010's shape through the CLI and the audit check.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -355,3 +385,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5977-fabric-vocabulary-lint-crashes-typeerror.md
 - **Context:** Initial task creation
+
+### 2026-12-27T11:35:34Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
