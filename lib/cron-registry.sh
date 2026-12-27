@@ -76,9 +76,13 @@ cron_target_has_registry_marker() {
 # anything outside [a-z0-9_-] → '-'. ONE definition for `fw cron install`,
 # `fw cron status`, `fw doctor` and lib/vector_index_health.py, so a check
 # that asks "is it deployed?" looks at the same file install writes.
+#
+# T-5987: the slug comes from cron_project_root, not from the root given. Named
+# from a linked worktree, `fw cron install` wrote a SECOND crontab beside the
+# project's own and every job in it ran twice (010-termlink, 4.5 months).
 cron_install_target() {
     local slug
-    slug=$(basename "$1" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_-]/-/g')
+    slug=$(basename "$(cron_project_root "$1")" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_-]/-/g')
     echo "${FW_CRON_INSTALL_DIR:-/etc/cron.d}/agentic-audit-${slug}"
 }
 
@@ -92,8 +96,13 @@ cron_install_target() {
 # linked worktree, or a main repo that is bare (common dir not named .git):
 # the project root unchanged. ONE definition for `fw cron generate` and the
 # doctor/audit registry→generated dry-runs, like cron_fw_path below.
+#
+# T-5987: a project in a SUBDIRECTORY of the repo maps to the same subdirectory of
+# the main checkout, not to the repo root — the deployed file is named from this
+# answer, and the root's name can belong to another project. If the main checkout
+# has no such directory, the project exists only in the worktree: unchanged.
 cron_project_root() {
-    local pr="$1" gd gcd
+    local pr="$1" gd gcd main prefix
     gd=$(git -C "$pr" rev-parse --git-dir 2>/dev/null) || { echo "$pr"; return 0; }
     gcd=$(git -C "$pr" rev-parse --git-common-dir 2>/dev/null) || { echo "$pr"; return 0; }
     case "$gd" in /*) ;; *) gd="$pr/$gd" ;; esac
@@ -101,7 +110,16 @@ cron_project_root() {
     gd=$(readlink -f "$gd" 2>/dev/null || echo "$gd")
     gcd=$(readlink -f "$gcd" 2>/dev/null || echo "$gcd")
     if [ "$gd" != "$gcd" ] && [ "$(basename "$gcd")" = ".git" ] && [ -d "$(dirname "$gcd")" ]; then
-        dirname "$gcd"
+        main=$(dirname "$gcd")
+        prefix=$(git -C "$pr" rev-parse --show-prefix 2>/dev/null) || prefix=""
+        prefix="${prefix%/}"
+        if [ -z "$prefix" ]; then
+            echo "$main"
+        elif [ -d "$main/$prefix" ]; then
+            echo "$main/$prefix"
+        else
+            echo "$pr"
+        fi
     else
         echo "$pr"
     fi

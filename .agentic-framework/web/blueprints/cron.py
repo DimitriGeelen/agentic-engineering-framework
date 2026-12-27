@@ -503,26 +503,31 @@ def describe_job(job_id: str):
 # ---------------------------------------------------------------------------
 
 
-def _cron_fw_path() -> str:
-    """fw path written into cron lines — same choice as `fw cron generate` (T-3835):
-    a consumer's own vendored fw is its durable one."""
-    vendored = PROJECT_ROOT / ".agentic-framework" / "bin" / "fw"
-    if FRAMEWORK_ROOT.resolve() != PROJECT_ROOT.resolve() and os.access(vendored, os.X_OK):
-        return str(vendored)
-    return str(FW_BIN)
+def _cron_registry_path(function: str, *args: str) -> str:
+    """Path answered by a lib/cron-registry.sh function — the rules `fw cron generate`
+    and `fw cron install` use (T-5987). Raises when the helper fails: a guessed path
+    could deploy a second crontab for the project."""
+    out = subprocess.run(
+        ["bash", "-c", 'source "$1" && shift && "$@"', "_",
+         str(FRAMEWORK_ROOT / "lib" / "cron-registry.sh"), function, *args],
+        capture_output=True, text=True, timeout=10, check=True)
+    path = out.stdout.strip()
+    if not path:
+        raise RuntimeError(f"{function} returned no path")
+    return path
 
 
 def _install_cron(cron_source: Path) -> None:
-    """Copy the generated crontab to /etc/cron.d/ when running as root."""
-    slug = re.sub(r"[^a-z0-9_-]", "-", PROJECT_ROOT.name.lower())
-    cron_install = f"/etc/cron.d/agentic-audit-{slug}"
+    """Copy the generated crontab to the project's deployed file when running as root."""
     try:
         if os.geteuid() == 0:
             import shutil
+            cron_install = _cron_registry_path("cron_install_target", str(PROJECT_ROOT))
             shutil.copy2(str(cron_source), cron_install)
             os.chmod(cron_install, 0o644)
-    except Exception:
-        pass  # Non-root — user must run fw cron install
+    except Exception as e:
+        # Best effort: the operator can still run fw cron install
+        logger.warning("Crontab not installed from %s: %s", cron_source, e)
 
 
 def _regenerate_cron() -> None:
@@ -545,5 +550,8 @@ def _regenerate_cron() -> None:
 
     cron_source = PROJECT_ROOT / ".context" / "cron" / "agentic-audit.crontab"
     cron_source.parent.mkdir(parents=True, exist_ok=True)
-    cron_source.write_text(render_crontab(str(PROJECT_ROOT), jobs, _cron_fw_path()))
+    # Lines name the main checkout even when served from a linked worktree (T-4822, T-5987).
+    cron_source.write_text(render_crontab(
+        _cron_registry_path("cron_project_root", str(PROJECT_ROOT)), jobs,
+        _cron_registry_path("cron_fw_path", str(FRAMEWORK_ROOT), str(PROJECT_ROOT))))
     _install_cron(cron_source)

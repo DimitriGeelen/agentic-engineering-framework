@@ -1,10 +1,15 @@
 ---
 id: T-5987
-name: "cron install from a linked worktree creates a second /etc/cron.d file (target named from the worktree, not the main checkout)"
+name: "cron install from a linked worktree creates a second /etc/cron.d file (target
+  named from the worktree, not the main checkout)"
 description: >
-  010-termlink report (msg 2afe06e9, their T-2815): lib/cron-registry.sh cron_install_target names the file from basename of the given root; T-4822 rebased the job lines onto the main checkout (cron_project_root) but not the file name. Field case on a consumer: a worktree-named file beside the project's own, 34 of 35 jobs duplicated, production jobs running twice for months. Fix: derive the slug from cron_project_root.
+  010-termlink report (msg 2afe06e9, their T-2815): lib/cron-registry.sh cron_install_target
+  names the file from basename of the given root; T-4822 rebased the job lines onto
+  the main checkout (cron_project_root) but not the file name. Field case on a consumer:
+  a worktree-named file beside the project's own, 34 of 35 jobs duplicated, production
+  jobs running twice for months. Fix: derive the slug from cron_project_root.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
 horizon: now
@@ -38,8 +43,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T14:30:00Z
-last_update: 2026-12-27T14:30:00Z
-date_finished: null
+last_update: '2026-12-27T15:10:05Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +55,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T15:10:05Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 4
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=4 (body:fw-audit-or-doctor);
+      D3=0 (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5987: cron install from a linked worktree creates a second /etc/cron.d file (target named from the worktree, not the main checkout)
@@ -69,8 +91,8 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `cron_install_target` derives the slug from `cron_project_root "$1"` (the main checkout), not from `$1`; every caller (grep cron_install_target) gets the main checkout's file from a linked worktree and from the main checkout alike
-- [ ] Tests (bats, temp repo with a linked worktree and FW_CRON_INSTALL_DIR in a temp dir): from the worktree, `fw cron install` writes exactly one file, named for the main checkout, and overwrites it rather than adding a second; the main-checkout case is unchanged; a non-git project directory still gets its own basename; the tests fail on the code before the fix
+- [x] `cron_install_target` derives the slug from `cron_project_root "$1"` (the main checkout), not from `$1`; every caller (grep cron_install_target) gets the main checkout's file from a linked worktree and from the main checkout alike
+- [x] Tests (bats, temp repo with a linked worktree and FW_CRON_INSTALL_DIR in a temp dir): from the worktree, `fw cron install` writes exactly one file, named for the main checkout, and overwrites it rather than adding a second; the main-checkout case is unchanged; a non-git project directory still gets its own basename; the tests fail on the code before the fix
 - [ ] Existing cron tests (T-4822, T-1771, T-1942, T-1943, T-5962, T-5968) stay green; vendored copy in sync; `out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"` passes
 
 ### Human
@@ -258,8 +280,23 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t5987_cron_target_main_checkout.bats > /tmp/.t5987-new 2>&1 && ! grep -q "^not ok" /tmp/.t5987-new
+test "$(grep -c '^ok' /tmp/.t5987-new)" -eq 8 && test "$(grep -c '# skip' /tmp/.t5987-new)" -eq 0
+timeout 900 bats tests/unit/t4822_upgrade_in_worktree.bats tests/unit/test_audit_cron_drift.bats tests/unit/test_cron_registry_generated_drift.bats tests/unit/test_audit_cron_registry_generated_drift.bats tests/unit/t5962_consumer_cron_schedule.bats tests/unit/t5962_upgrade_keeps_schedule.bats tests/unit/t5968_init_seeds_audit_jobs.bats > /tmp/.t5987-old 2>&1 && ! grep -q "^not ok" /tmp/.t5987-old
+python3 -m pytest -q tests/unit/test_t4432_cron_web_parity.py tests/unit/test_cron_run_info_memo.py > /tmp/.t5987-py 2>&1 && grep -q passed /tmp/.t5987-py
+bin/fw vendor self --check
+bin/fw watchtower current
+out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"
 
 ## RCA
+
+**Symptom:** a consumer host had two crontabs for one project, the second named after a linked worktree. 34 of its 35 jobs duplicated the project's own, so production jobs ran twice for about 4.5 months.
+
+**Root cause:** `cron_install_target` took the file name from the basename of the root it was given. T-4822 rebased the job lines onto the main checkout through `cron_project_root`, but not the file name, so one install answered "which project is this?" in two ways. Watchtower's pause/resume (`web/blueprints/cron.py`) had its own copy of the name rule with the same fault, and wrote worktree paths into the lines as well.
+
+**Why structurally allowed:** T-4822's tests checked the generated source text, never the deployed file name. Doctor and audit skip cron checks in a linked worktree, and from the main checkout they look only at the project's own file, so neither could see the second one.
+
+**Prevention:** `tests/unit/t5987_cron_target_main_checkout.bats` installs from a real linked worktree and asserts the complete contents of the install directory. Watchtower now asks `lib/cron-registry.sh` instead of keeping its own rule. Finding strays that already exist is T-5988.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -339,6 +376,19 @@ date_finished: null
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-27 — Project in a subdirectory of the repo
+- **Chose:** `cron_project_root` maps a subdirectory in a worktree to the same subdirectory of the main checkout, and leaves the root unchanged when the main checkout has no such directory.
+- **Why:** it used to answer the main repo ROOT. With the file name now derived from it, an install from `<worktree>/sub` would have overwritten the crontab of whatever project sits at the repo root.
+- **Rejected:** leaving it alone, because this fix would have turned a wrong path into an overwrite.
+
+### 2026-12-27 — Watchtower pause/resume included
+- **Chose:** `web/blueprints/cron.py` gets the target, project root and fw path from `lib/cron-registry.sh`; an install that fails is logged instead of silently ignored.
+- **Why:** it is not a caller of `cron_install_target`, but it wrote the same second file (reproduced before the fix), and the expected outcome is that no worktree can create one.
+- **Rejected:** changing only the file name there, because the main file would then have received worktree paths.
+
+### 2026-12-27 — Left open: `fw audit schedule install` without a registry
+- `agents/audit/audit.sh` (its `project_slug` line) still names the file and the lines from the given root for a project with no `.context/cron-registry.yaml`. With a registry it delegates to `fw cron install` and is covered. The file belongs to T-5985 while this task runs, so it is reported, not edited.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -355,3 +405,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5987-cron-install-from-a-linked-worktree-crea.md
 - **Context:** Initial task creation
+
+### 2026-12-27T15:10:01Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
