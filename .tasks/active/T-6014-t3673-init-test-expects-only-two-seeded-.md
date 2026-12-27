@@ -1,13 +1,16 @@
 ---
 id: T-6014
-name: "t3673 init test expects only two seeded cron jobs, red since fw init adds the default audit jobs"
+name: "t3673 init test expects only two seeded cron jobs, red since fw init adds the
+  default audit jobs"
 description: >
-  t3673_consumer_sidecar_sweep_seed.bats case (a) compares the full job list; T-5968 (817c84751) added the audit jobs to a fresh registry by operator decision. Tip-only failure in T-6010.
+  t3673_consumer_sidecar_sweep_seed.bats case (a) compares the full job list; T-5968
+  (817c84751) added the audit jobs to a fresh registry by operator decision. Tip-only
+  failure in T-6010.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, test, v1.8.16]
 components: []
 related_tasks: [T-6010, T-5968]
@@ -39,8 +42,8 @@ origin: {kind: "agent"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T22:22:13Z
-last_update: 2026-12-27T22:22:13Z
-date_finished: null
+last_update: '2026-12-27T22:43:57Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +54,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T22:43:57Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=2 (body:lightly-promoted); 
+      F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 
+      (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-6014: t3673 init test expects only two seeded cron jobs, red since fw init adds the default audit jobs
@@ -70,8 +91,8 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Case (a) requires `sidecar-sweep-5m` and `index-reindex-hourly` in the fresh registry without fixing the full list; shown red when either job is absent
-- [ ] `tests/unit/t3673_consumer_sidecar_sweep_seed.bats` passes in full
+- [x] Case (a) requires `sidecar-sweep-5m` and `index-reindex-hourly` in the fresh registry without fixing the full list; shown red when either job is absent
+- [x] `tests/unit/t3673_consumer_sidecar_sweep_seed.bats` passes in full
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -258,8 +279,15 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t3673_consumer_sidecar_sweep_seed.bats
+timeout 300 bats tests/unit/t5968_init_seeds_audit_jobs.bats
 
 ## RCA
+
+**Symptom:** t3673 case (a) fails: it expects a fresh registry to hold exactly `sidecar-sweep-5m index-reindex-hourly`, and it now holds ten or more jobs.
+**Root cause:** the case compared the whole job list, although it is only about the two framework jobs. T-5968 (817c84751, operator decision) makes `fw init` add the default audit jobs, so the exact comparison became wrong.
+**Why structurally allowed:** T-5968 ran its own test and the T-5962 tests before closing, not t3673, which reads the same registry.
+**Prevention:** the case now requires each of the two jobs exactly once and allows others, so a further default job does not break it. Shown red with either job removed from the registry after init. The audit set itself is pinned by t5968_init_seeds_audit_jobs.bats.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -355,3 +383,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-6014-t3673-init-test-expects-only-two-seeded-.md
 - **Context:** Initial task creation
+
+### 2026-12-27T22:43:55Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)

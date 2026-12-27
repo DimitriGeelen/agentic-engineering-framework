@@ -23,7 +23,12 @@ ids() { python3 -c "import sys,yaml; print(' '.join(j['id'] for j in yaml.safe_l
 @test "T-3673 (a): fresh fw init seeds sidecar-sweep-5m with per-project lock" {
     run timeout 180 "$FRAMEWORK_ROOT/bin/fw" init "$CONSUMER" --no-first-run
     [ -f "$REG" ]
-    [ "$(ids)" = "sidecar-sweep-5m index-reindex-hourly" ]
+    # Not the whole list: init also seeds the default audit jobs (T-5968, pinned by
+    # t5968_init_seeds_audit_jobs.bats). This case is about the two framework jobs.
+    local id
+    for id in sidecar-sweep-5m index-reindex-hourly; do
+        [ "$(ids | tr ' ' '\n' | grep -cx "$id")" -eq 1 ] || { echo "want exactly one $id, have: $(ids)"; false; }
+    done
     grep -q "agentic-cron-sidecar-sweep-5m-my_proj.lock" "$REG"
     grep -q "'fw sidecar sweep'" "$REG"
 }
