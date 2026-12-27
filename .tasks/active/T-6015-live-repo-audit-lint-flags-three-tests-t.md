@@ -1,13 +1,16 @@
 ---
 id: T-6015
-name: "live-repo audit lint flags three tests that do not audit the real repo (t4401 red)"
+name: "live-repo audit lint flags three tests that do not audit the real repo (t4401
+  red)"
 description: >
-  t4401_audit_live_repo_lint.bats: t5102, test_t5915 and test_t5922 are flagged; two use a fixture PROJECT_ROOT the lint does not recognise, one is a docstring. Tip-only failure in T-6010.
+  t4401_audit_live_repo_lint.bats: t5102, test_t5915 and test_t5922 are flagged; two
+  use a fixture PROJECT_ROOT the lint does not recognise, one is a docstring. Tip-only
+  failure in T-6010.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: agent
-horizon: next
+horizon: now
 tags: [bug, test, v1.8.16]
 components: []
 related_tasks: [T-6010, T-4401]
@@ -39,8 +42,8 @@ origin: {kind: "agent"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T22:22:13Z
-last_update: 2026-12-27T22:22:13Z
-date_finished: null
+last_update: '2026-12-27T22:45:29Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -51,6 +54,34 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T22:45:27Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=2 (body:lightly-promoted); 
+      F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 
+      (no-signal)
+    rubric_sha: e4a00f38e801
+cost_estimate_proposed:
+  - ts: '2026-12-27T22:45:29Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius: 1
+      tier: 2
+      effort: 8
+    rationale: blast_radius=1 (1-fabric-paths, 0-dependents); tier=2 
+      (workflow:build); effort=8 (lines=307,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-6015: live-repo audit lint flags three tests that do not audit the real repo (t4401 red)
@@ -355,3 +386,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-6015-live-repo-audit-lint-flags-three-tests-t.md
 - **Context:** Initial task creation
+
+### 2026-12-27T22:45:25Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
