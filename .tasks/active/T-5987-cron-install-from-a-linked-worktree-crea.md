@@ -294,7 +294,7 @@ timeout 300 bats tests/unit/t5987_cron_target_main_checkout.bats > /tmp/.t5987-n
 test "$(grep -c '^ok' /tmp/.t5987-new)" -eq 8 && test "$(grep -c '# skip' /tmp/.t5987-new)" -eq 0
 timeout 900 bats tests/unit/t4822_upgrade_in_worktree.bats tests/unit/test_audit_cron_drift.bats tests/unit/test_cron_registry_generated_drift.bats tests/unit/test_audit_cron_registry_generated_drift.bats tests/unit/t5962_consumer_cron_schedule.bats tests/unit/t5962_upgrade_keeps_schedule.bats tests/unit/t5968_init_seeds_audit_jobs.bats > /tmp/.t5987-old 2>&1 && ! grep -q "^not ok" /tmp/.t5987-old
 python3 -m pytest -q tests/unit/test_t4432_cron_web_parity.py tests/unit/test_cron_run_info_memo.py > /tmp/.t5987-py 2>&1 && grep -q passed /tmp/.t5987-py
-bin/fw vendor self --check
+bin/fw vendor self --check --task T-5987
 bin/fw watchtower current
 out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"
 
