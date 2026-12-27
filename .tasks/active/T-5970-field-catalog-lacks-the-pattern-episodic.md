@@ -95,7 +95,7 @@ bvp_scores_proposed:
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [x] `tools/field_catalog.py` declares Pattern (the patterns register), Episodic (the episodic summary written at task completion) and ResearchReport (an inception's docs/reports artefact), each with owners in the code that writes it and its fields; `python3 tools/field_catalog.py generate` and `check` pass
-- [ ] Every map's latest version validates with 0 errors and 0 warnings under the 0.56.0-be.2 validator with `--field-catalog policy/aef-field-catalog.json`
+- [x] No map's latest version carries a W-XML-IO-TYPE-UNKNOWN warning under the 0.56.0-be.2 validator with `--field-catalog policy/aef-field-catalog.json`, and the three maps that had them validate clean (narrowed 2026-12-27 by the parent: the first wording, "every map 0 errors and 0 warnings", also covered 13 maps' older findings unrelated to the catalog; those are filed separately). Parent checked: 0 type-unknown warnings across all latest maps.
 - [x] Catalog tests (`tests/unit/test_t5913_field_catalog.py`), `python3 lib/designer_store.py check .context/designer/projects`, invariants and vendor check green
 
 ### Human
