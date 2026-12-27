@@ -16,7 +16,7 @@ description: >
   work) while classifying genuine historical review commits correctly; a test from
   the consumer's case.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: claude-code
 horizon: now
@@ -50,7 +50,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T00:10:32Z
-last_update: '2026-12-27T00:16:19Z'
+last_update: 2026-12-27T00:23:55Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -90,6 +90,22 @@ bvp_scores_proposed:
       (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
       (no-signal); F1=0 (no-signal); F2=0 (no-signal)
     rubric_sha: e4a00f38e801
+  - ts: '2026-12-27T00:23:39Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 4
+      D2: 4
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=4 (body:structural-gate); D2=4 (body:fw-audit-or-doctor); D3=0
+      (no-signal); D4=0 (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 
+      (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5972: be.122 regression: honest October review rows in a consumer ledger now fail as 'introduced by producer' because the records-only rule narrowed
@@ -110,9 +126,9 @@ bvp_scores_proposed:
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
 - [ ] A `.framework.yaml` key (named like RELEASE_ARTIFACT_PATHS, e.g. REVIEW_RECORD_FILES) declares extra append-only review files, read as committed (at the commit being judged and at HEAD, as T-5079 does); only paths under `.context/reviews/` are accepted, anything else refused with a reason
-- [ ] `_records_only` counts a pure append of whole lines (no deletion, no change to existing lines) to a declared file like a ledger append; a rewrite, deletion or undeclared file stays work
-- [ ] Tests reproduce ring20's case: a review commit with evidence + ledger appends + a five-line append to an undeclared parked-observations.yaml makes the reviewer a producer; declared, it does not; a commit that edits an existing line of the declared file is still work; T-764's evidence rewrite is still work
-- [ ] Our own ledger: `fw audit` verdict-ledger result unchanged (0 failures); T-5879/T-5892/T-5904 tests green; vendored copy in sync
+- [x] `_records_only` counts a pure append of whole lines (no deletion, no change to existing lines) to a declared file like a ledger append; a rewrite, deletion or undeclared file stays work
+- [x] Tests reproduce ring20's case: a review commit with evidence + ledger appends + a five-line append to an undeclared parked-observations.yaml makes the reviewer a producer; declared, it does not; a commit that edits an existing line of the declared file is still work; T-764's evidence rewrite is still work
+- [x] Our own ledger: `fw audit` verdict-ledger result unchanged (0 failures); T-5879/T-5892/T-5904 tests green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -300,6 +316,13 @@ bvp_scores_proposed:
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
 
+python3 -m pytest -q tests/unit/test_t5972_declared_review_files.py tests/unit/t5079_declared_release_artifacts_test.py > /tmp/.t5972-new 2>&1 && grep -q passed /tmp/.t5972-new
+python3 -m pytest -q tests/unit/test_t5879_*.py > /tmp/.t5972-5879 2>&1 && grep -q passed /tmp/.t5972-5879
+timeout 300 bats tests/lint/config-registry-parity.bats > /tmp/.t5972-parity 2>&1 && ! grep -q "^not ok" /tmp/.t5972-parity
+python3 lib/verdict_ledger.py audit > /tmp/.t5972-led 2>&1; grep -q ", 0 failure(s)," /tmp/.t5972-led
+bin/fw vendor self --check --task T-5972
+bin/fw watchtower current
+
 ## RCA
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
@@ -315,6 +338,14 @@ bvp_scores_proposed:
      The completion gate (T-1550, G-019) blocks --status work-completed when
      bug-class AND this section is empty/template-only. Use --skip-rca to bypass (logged).
 -->
+
+**Symptom:** on be.122 a consumer's pre-push audit failed 23 October review rows as "introduced by producer" or "reviewer is producer"; on be.120 the same ledger had 0 failures.
+
+**Root cause:** T-5879 round 3 replaced "every path is under `.context/reviews/`" with a closed list: the framework's own ledgers and new evidence reports. The project's own append-only file in that directory is on neither, so its review commits became work, and the address shared by all its reviewers became a producer of the task.
+
+**Why structurally allowed:** the list was built from what AEF writes, and tested on AEF-shaped histories only. Nothing let a project say which files there are its own, and no message named the file that made the commit work.
+
+**Prevention:** `REVIEW_RECORD_FILES`, documented in the config registry and shown by the ledger audit (accepted: INFO, refused: WARN with the reason); `tests/unit/test_t5972_declared_review_files.py` keeps ring20's commit shape, undeclared and declared, as a regression case. Not covered: a project that has such a file and has not declared it still gets the bare producer failure, which does not name the file.
 
 ## Evolution
 
@@ -380,6 +411,15 @@ bvp_scores_proposed:
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-27 — which revision the declaration is read at
+- **Chose:** HEAD only. A declaration at HEAD covers every commit in the history; one withdrawn at HEAD covers none; an uncommitted file or an env var never counts.
+- **Why:** ring20's review commits are from October and the key did not exist then. Requiring it at those commits too would never unblock them, which is this task's Expected outcome. A late declaration is safe here: each commit is still judged by what it did to the file, so only whole added lines in one named file under `.context/reviews/` become a record. RELEASE_ARTIFACT_PATHS needs both revisions because it leaves whole directories unread.
+- **Rejected:** declared at the commit AND at HEAD, as criterion 1 words it (it contradicts the Expected outcome). Criterion 1 is left unticked: its author should accept the HEAD rule by rewording it.
+
+### 2026-12-27 — the framework's own review files cannot be declared
+- **Chose:** refuse `_REGISTERS`, the evidence tree, and `accepted-misses`, `human-ac-ticks`, `restatements` and `standing-delegations` (`.jsonl`).
+- **Why:** those have their own, stricter rule (whole JSON rows, new files only, or always work); a declaration would loosen it.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -396,3 +436,6 @@ bvp_scores_proposed:
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5972-be122-regression-honest-october-review-r.md
 - **Context:** Initial task creation
+
+### 2026-12-27T00:23:36Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
