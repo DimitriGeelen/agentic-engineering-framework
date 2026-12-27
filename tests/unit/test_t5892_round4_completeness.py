@@ -76,6 +76,7 @@ CALLERS = {
     "lib/task_commits.py": {"owned_commits"},
     "lib/verdict_ledger.py": {
         "_commits", "_versions",
+        "_links_ever",                          # asks first itself (T-5982)
         "_was_committed",                       # _history_fault_walk asks first
         "load_ledger", "_applied_origins",      # read what _versions listed
         "_naming",                              # asks first itself (T-5904)
@@ -160,10 +161,12 @@ def test_the_callers_are_the_known_ones():
     lambda p: vl._commits(p, "--all"),
     lambda p: vl._commits(p, "HEAD", "--", "nowhere"),
     lambda p: list(vl._versions(p, vl.VERDICTS, vl._head_sha(p))),
+    lambda p: vl._links_ever(p, vl._head_sha(p)),
     lambda p: vl._applied_origins(p),
     lambda p: human_ac_ticks.scan_commits(p),
     lambda p: outside_commits._read_commits(["HEAD", "--", "nowhere"]),
-], ids=["owned", "owned-head", "owned-range", "all", "path", "versions", "applied", "ticks", "outside"])
+], ids=["owned", "owned-head", "owned-range", "all", "path", "versions", "links", "applied", "ticks",
+        "outside"])
 def test_each_caller_refuses_when_nothing_would_be_listed(repo, monkeypatch, read):
     """No commit here concerns what is asked for, so filtering first would answer "nothing"."""
     last = repo.commit("T-2: later\n", {"src/b.py": "1\n"})

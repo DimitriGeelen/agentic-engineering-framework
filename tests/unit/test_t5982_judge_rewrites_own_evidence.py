@@ -521,6 +521,27 @@ SPELLINGS = {
     "padded": f" {_rep(1)} ",
     "through-another-folder": f"linked/AC1-{DID}.md",
 }
+#: Round 4: a place in the report, a pattern, and the report or its folder inside other text.
+SPELLINGS_4 = {
+    "line": f"{_rep(1)}:12",
+    "line-and-column-letter-case": f"{_rep(1).upper()}:12:3",
+    "anchor": f"{_rep(1)}#finding-2",
+    "section": f"{_rep(1)} (section 3)",
+    "in-a-sentence": f"see AC1-{DID}, second paragraph",
+    "star": f"{vl.REPORT_DIR}/{TID}/*.md",
+    "star-folder": "linked/*",
+    "question-mark": _rep(1).replace("AC1", "AC?"),
+    "set": _rep(1).replace("AC1", "AC[12]"),
+    "braces": _rep(1).replace("AC1", "AC{1,2}"),
+    "variable": "$REPORTS/first",
+    "percent-escape": _rep(1).replace("AC1-", "AC1%2D"),
+    "backslashes": "reports\\first.md",
+    "up-and-down-inside": "docs/linked/../first.md",
+    "folder-and-text": f"{vl.REPORT_DIR}/{TID}/ (all reports)",
+    "folder-and-line": f"{vl.REPORT_DIR}/{TID}:3",
+    "folder-by-its-last-names": f"evidence/{TID}",
+}
+SPELLINGS |= SPELLINGS_4
 
 
 @WHAT
@@ -713,3 +734,236 @@ def test_an_earlier_row_of_a_project_below_the_top_cites_it(below):
     _hand_row(below, 1, None)
     assert _is_record(below, _commit(below, f"{TID}: verdict", JUDGE))
     assert not _is_record(below, _below_commit(below)) and _is_work(below)
+
+
+# ── round 4: what the confirmation review found ──────────────────────────────
+
+def _amber(root, ac, *cites):
+    """A verdict that keeps the criterion open: the recorder takes any text as its evidence."""
+    return vl.record(TID, ac, "amber", reviewer=f"{JUDGE}:claude", dispatch_id=DID, guidance="look again",
+                     digest=vl.criterion_digest(_crit(root, ac)), evidence=list(cites),
+                     rung="rung-1-same-vendor-independent", root=root)
+
+
+@DROPS
+@pytest.mark.parametrize("path", SPELLINGS_4.values(), ids=SPELLINGS_4)
+def test_dropping_a_report_that_a_row_of_the_commit_cites_in_another_spelling_is_work(drafts, path, how):
+    """On a branch HEAD does not reach, so only the commit's own rows can say it."""
+    _git(drafts, "checkout", "-q", "-b", "side")
+    _drop(drafts, 1, how)
+    _amber(drafts, 1, path)
+    sha = _commit(drafts, f"{TID}: verdict", JUDGE)
+    _git(drafts, "checkout", "-q", "-")
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+@WHAT
+@pytest.mark.parametrize("path", [
+    _rep(3), f"{_rep(3)}:12", _rep(1).replace("AC1", "AC11"), f"{vl.REPORT_DIR}/{TID}0",
+    f"{vl.REPORT_DIR}/{TID}-old/x.md",
+    ".context/reviews/runs.jsonl", ".contexts", "docs/reports/first.md#finding"])
+def test_a_plain_citation_of_something_else_does_not_matter(drafts, path, what):
+    """The match is broad, not empty of meaning: the field case itself has rows on other reports."""
+    _older_row(drafts, {"evidence": [path], "evidence_sha256": {}})
+    assert _is_record(drafts, _rewrite_or_drop(drafts, what)) and not _is_work(drafts)
+
+
+def _link(root, rel, to):
+    f = root / rel
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.symlink_to(Path(*[".."] * (len(Path(rel).parts) - 1), to))
+    _git(root, "add", "--", rel)
+
+
+#: how a link leads to the report -> (the link, its target, what the row cites)
+FOLDER = f"{vl.REPORT_DIR}/{TID}"
+ALIASES = {
+    "file": ("reports/current.md", _rep(1), "reports/current.md"),
+    "file-and-line": ("reports/current.md", _rep(1), "./Reports/current.md:12"),
+    "file-in-a-sentence": ("reports/current.md", _rep(1), "see reports/current.md"),
+    "folder-of-the-link": ("reports/current.md", _rep(1), "reports"),
+    "folder": ("reports", FOLDER, "reports"),
+    "below-a-folder": ("reports", vl.REPORT_DIR, f"reports/{TID}"),
+    "accented": ("reports/re\u0301sume\u0301.md", _rep(1), "reports/r\u00e9sum\u00e9.md"),
+    "name-that-is-no-text": ("reports/\udcff.md", _rep(1), "reports/?.md".replace("?", "\ufffd")),
+}
+ALIASED = pytest.mark.parametrize("link, to, cites", ALIASES.values(), ids=ALIASES)
+
+
+def _change(root, how):
+    """The judge's commit: AC1 rewritten and cited by its exact path, or emptied or deleted and not cited."""
+    if how == "rewritten":
+        _verdict(root, 1, "final\n")
+    else:
+        _drop(root, 1, how)
+        _verdict(root, 2, "final\n")
+    return _commit(root, f"{TID}: verdict", JUDGE)
+
+
+CHANGES = pytest.mark.parametrize("how", ["rewritten", "emptied", "deleted"])
+
+
+@CHANGES
+@ALIASED
+def test_an_earlier_row_that_cites_a_link_may_cite_the_report(drafts, link, to, cites, how):
+    _link(drafts, link, to)
+    _commit(drafts, "a link", "Operator", link)
+    _amber(drafts, 1, cites)
+    assert _is_record(drafts, _commit(drafts, f"{TID}: verdict", JUDGE))
+    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
+
+
+@DROPS
+@ALIASED
+def test_a_later_row_that_cites_a_link_may_cite_the_dropped_report(drafts, link, to, cites, how):
+    """The link itself is made after the drop too."""
+    sha = _change(drafts, how)
+    assert _is_record(drafts, sha)
+    _amber(drafts, 1, cites)
+    _link(drafts, link, to)
+    _commit(drafts, "a link", "Operator", link)
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+@CHANGES
+def test_a_link_that_was_there_only_when_it_was_cited_counts(drafts, how):
+    """Neither the commit's parent nor HEAD has it."""
+    _link(drafts, "current.md", _rep(1))
+    _commit(drafts, "a link", "Operator", "current.md")
+    _amber(drafts, 1, "current.md")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    (drafts / "current.md").unlink()
+    _put(drafts, "current.md", "a plain file now\n")
+    _commit(drafts, "no link", "Operator", "current.md")
+    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
+
+
+@CHANGES
+def test_a_link_on_a_branch_that_head_does_not_reach_counts(drafts, how):
+    _git(drafts, "checkout", "-q", "-b", "side")
+    _link(drafts, "current.md", _rep(1))
+    _commit(drafts, "a link", "Operator", "current.md")
+    _amber(drafts, 1, "current.md")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    sha = _change(drafts, how)
+    _git(drafts, "checkout", "-q", "-")
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+@CHANGES
+def test_a_link_made_by_a_merge_counts(drafts, how):
+    """No parent of the merge has it."""
+    _git(drafts, "checkout", "-q", "-b", "side")
+    _put(drafts, "side.md", "side\n")
+    _commit(drafts, "side", "Operator", "side.md")
+    _git(drafts, "checkout", "-q", "-")
+    _git(drafts, "merge", "-q", "--no-ff", "--no-commit", "side", env=_ident("Operator"))
+    _link(drafts, "current.md", _rep(1))
+    _commit(drafts, "merge side", "Operator", "current.md")
+    _amber(drafts, 1, "current.md")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
+
+
+@CHANGES
+def test_a_link_that_no_row_cites_does_not_matter(drafts, how):
+    """Every project of this framework has one: .context/handovers/LATEST.md."""
+    _link(drafts, ".context/handovers/LATEST.md", "notes.md")
+    _commit(drafts, "a link", "Operator", ".context/handovers/LATEST.md")
+    _amber(drafts, 3, "notes.md", ".context/handovers/S-2026.md")
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert _is_record(drafts, _change(drafts, how)) and not _is_work(drafts)
+
+
+def test_the_links_of_a_project_below_the_top_are_its_own(below):
+    _link(below, "reports/current.md", _rep(1))
+    _link(below.parent, "notes.md", "elsewhere")
+    _commit(below, "links", "Operator", "reports/current.md", "../notes.md")
+    assert vl._links_ever(below, _head(below)) == {"reports/current.md"}
+
+
+# what no reader expected
+
+DEEP = "[" * 200_000 + "]" * 200_000
+
+
+def _structured(criterion, **more):
+    return {"format": vl.verdict_format.FORMAT,
+            "structured": {"format": vl.verdict_format.FORMAT, "ac": 1, "criterion": criterion}, **more}
+
+
+@pytest.mark.parametrize("change", [
+    *[_structured(v) for v in ("invalid", ["vote"], 1, True, None, {}, {"vote": ["green"]})],
+    {"format": vl.verdict_format.FORMAT, "structured": "invalid"}, {"format": ["x"]},
+    {"outcome": ["green"]}, {"outcome": {"a": 1}}, {"outcome": None}, {"judgement": ["x"]}, {"ac": [1]},
+    {"task": {"a": 1}}, {"dispatch_id": [DID]}, {"verdict": {}}, {"evidence": {"a": 1}}, {"escalate_class": ["x"]},
+    {"downgraded_from": {"a": 1}}, {"id": ["V-1"]}], ids=lambda v: json.dumps(v)[:90])
+def test_a_row_with_a_value_of_another_type_is_work_and_no_crash(drafts, change):
+    row = {**_verdict(drafts, 1, "final\n"), **change}
+    assert not vl._is_verdict(row)
+    _put(drafts, str(vl.VERDICTS), json.dumps(row) + "\n")
+    assert not _is_record(drafts, _commit(drafts, f"{TID}: verdict", JUDGE)) and _is_work(drafts)
+
+
+@pytest.mark.parametrize("where", ["in-the-commit", "before-it"])
+def test_a_row_nested_too_deep_to_read_is_work_and_no_crash(drafts, where):
+    with pytest.raises(RecursionError):
+        json.loads(DEEP)
+    line = f'{{"evidence": {DEEP}}}\n'
+    if where == "before-it":
+        _put(drafts, str(vl.VERDICTS), line)
+        _commit(drafts, "sweep", "Operator")
+    _verdict(drafts, 1, "final\n")
+    if where == "in-the-commit":
+        with (drafts / vl.VERDICTS).open("a") as fh:
+            fh.write(line)
+    assert not _is_record(drafts, _commit(drafts, f"{TID}: verdict", JUDGE)) and _is_work(drafts)
+
+
+@pytest.mark.parametrize("fn", ["_versions", "_links_ever", "_is_verdict", "_provenance_fault"])
+@pytest.mark.parametrize("error", [
+    vl.commit_records.HistoryRecordError("x"), vl.UndecodableOutput("x"), vl.Rewritten("0" * 40), AttributeError("x"),
+    TypeError("x"), ValueError("x"), RecursionError("x"), KeyError("x"), OSError("x"),
+    subprocess.TimeoutExpired("git", 1)], ids=lambda e: type(e).__name__)
+def test_any_failure_inside_the_rule_is_work(drafts, monkeypatch, fn, error):
+    sha = _rewrite_or_drop(drafts, "drop")
+    assert _is_record(drafts, sha)
+
+    def fail(*a, **k):
+        raise error
+    monkeypatch.setattr(vl, fn, fail)
+    assert not _is_record(drafts, sha)
+
+
+# who else a commit names
+
+@pytest.mark.parametrize("trailer", [
+    "Co-Authored-By: Builder Two <two@example.invalid>", "co-authored-by: Some Tool",
+    f"Co-Authored-By: {JUDGE} <two@example.invalid>",
+    f"Co-Authored-By: {JUDGE}\nCo-Authored-By: Builder Two"], ids=["person", "tool", "other-address", "second-one"])
+def test_a_co_author_of_the_judges_commit_makes_it_work(drafts, trailer):
+    _verdict(drafts, 1, "final\n")
+    sha = _commit(drafts, f"{TID}: verdict\n\n{trailer}", JUDGE)
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+def test_a_trailer_that_names_the_judge_itself_changes_nothing(drafts):
+    _verdict(drafts, 1, "final\n")
+    email = _ident(JUDGE)["GIT_AUTHOR_EMAIL"]
+    sha = _commit(drafts, f"{TID}: verdict\n\nCo-Authored-By: {JUDGE} <{email}>\nCo-Authored-By: {JUDGE}", JUDGE)
+    assert _is_record(drafts, sha) and not _is_work(drafts)
+
+
+# a known limit
+
+def test_known_limit_a_deleted_report_may_be_added_again_by_anyone(drafts):
+    """The commit that cites the report deletes it; a later one adds it as a new file, which the older rule
+    (T-5879 round 3) admits. This pins what happens now. To change it needs a ruling by the operator."""
+    _amber(drafts, 1, _rep(1))
+    _drop(drafts, 1, "deleted")
+    first = _commit(drafts, f"{TID}: verdict", JUDGE)
+    _put(drafts, _rep(1), "other content than the row was about\n")
+    again = _commit(drafts, f"{TID}: reports", "Builder Two")
+    assert _is_record(drafts, first) and _is_record(drafts, again)
+    assert not _is_work(drafts) and not _is_work(drafts, "Builder Two")

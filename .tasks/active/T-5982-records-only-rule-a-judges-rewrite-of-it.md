@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T13:27:48Z
-last_update: 2026-12-27T15:25:23Z
+last_update: 2026-12-27T16:08:38Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -418,6 +418,19 @@ bin/fw vendor self --check --task T-5982
 - **7, spelling of paths (claude-code 6):** the recorder does NOT store canonical paths. It keeps the text it was given; only a green row's paths must be relative, inside the project and existing, and even those may be spelled `./x`. So an absolute path, one from `~` and one that leads out of the project may cite any report; letter case and surrounding blanks are ignored; and a file of the report's own name counts from any folder, which covers a linked folder. **Limit:** a link of another name that leads to the report, or a linked folder cited as a folder, is not recognised; a green row that did so fails its own hash check once the report changes.
 - **8, test gaps:** added: rows of one dispatch on two tasks, a project below the top of its repository, and a report cited only through `evidence_sha256`. The code already held for all three.
 - **Seen beside it, not changed here:** `record` cannot be used in a project below the top of its repository when a green row's required strength is read: `_task_text_at` asks `git show <rev>:<path>` with a path from the project, not from the repository. It refuses, so nothing is let through. The tests for such a project write their rows by hand.
+
+### 2026-12-27 — round 4: the findings of the confirmation review
+Operator rule for all of it: when it is not certain whether a row cites a report, it does, and the commit is work.
+- **1, citations with something around the path (claude-code MEDIUM):** the report's name without `.md` (`ac<n>-<dispatch id>`, letter case ignored) anywhere in the text cites it. So does any text with a pattern character (`*`, `?`, `[`), and, added beside what was asked, `{`, `$`, `%`, a backslash or `..`. A directory the report is in counts with a line number or a sentence after it, but not when a name in that directory follows: rows on AC2 must not cite AC1. All 3,783 evidence texts in our own ledger are plain paths.
+- **2, symbolic links (codex HIGH):** **Chose:** a text that holds a path which was a symbolic link in any commit of HEAD's history or the judged commit's, or that names a directory such a link is in, may cite every report. The history is read once for each state (about 4 s for our 19,000 commits), and only when a judge's commit rewrites a report. Submodules count as links, since their content is not here to read. No answer from git is work. **Rejected:** looking only at HEAD and the commit's parent, because a link that existed only while it was cited is missed; and switching the rule off when a project has any link, because every project of this framework has `.context/handovers/LATEST.md`, so the ruling would never apply. This replaces the limit stated under round 3, item 7. The new reader of history, `_links_ever`, asks for a complete history first; it is entered in the T-5892 list of such readers (`test_t5892_round4_completeness.py`), which also tests that it refuses a shallow clone.
+- **3, no input may crash it (both):** `_structural_fault` asks whether `structured.criterion` is an object; `_parse` reads a line nested too deep as no row; `_records_only` treats every class in `_UNDECIDED` as work: `OSError`, `SubprocessError`, `ValueError`, `KeyError`, `AttributeError`, `TypeError`, `RecursionError`. **Confirmed:** `HistoryRecordError` is a `SubprocessError`, so it was already in `RUN_ERRORS`; `UndecodableOutput` is both that and `HistoryUnreadable`. Both were caught before round 4, and are now tested. An unhashable `outcome` did not crash: `OUTCOMES` is a tuple.
+- **4, co-authors (claude-code LOW 3):** the producer check does count `Co-Authored-By`: `_commit_identities` adds the whole trailer, its name and its address. So the exception is refused when a trailer names anyone but the worker, alone or with the commit's own author address. The one place for this is `_names_a_co_author`; a tool's trailer counts too, and would be let pass there if the field commit turns out to carry one. None of the 484 commits by review workers in our history has a trailer.
+- **5, delete, then add again (claude-code LOW 4):** not changed, because the older rule needs a ruling. The present behaviour is pinned by `test_known_limit_a_deleted_report_may_be_added_again_by_anyone`.
+
+### 2026-12-27 — known limits after round 4
+- A judge may delete a report in the commit whose row cites it, and anyone may later add a file of that name: both commits are review records. A green row then fails its hash check when the content differs; a row that is not green only keeps its criterion open. To change this, the T-5879 rule for new reports has to change, which is the operator's to decide.
+- A link that no commit ever held (untracked or ignored) cannot be seen in git, so a citation of it is not recognised.
+- A link in a commit that neither HEAD nor the judged commit reaches is not seen until it is merged, like a row there.
 
 ## Decision
 
