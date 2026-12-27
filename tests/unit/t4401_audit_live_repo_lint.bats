@@ -95,3 +95,49 @@ SEC='--sec''tion structure'
     [[ "$output" == *"test_live.py:2:"* ]]
     [[ "$output" != *"test_fixture.py"* ]]
 }
+
+@test "T-6015 control: export of PROJECT_ROOT with other names is persistent, unless it names the repo" {
+    local ok repo cmd sub
+    ok=$(_case many "export PROJECT_ROOT=\"\$TEST_DIR\" FRAMEWORK_ROOT" "run $AUD $SEC")
+    run python3 "$LINT" "$ok"
+    echo "$output"
+    [ "$status" -eq 0 ]
+    repo=$(_case manyrepo "export PROJECT_ROOT=\"\$FRAMEWORK_ROOT\" OTHER=1" "run $AUD $SEC")
+    # Without export the assignment is a prefix of `make_fixture` and roots nothing else.
+    cmd=$(_case prefixcmd "PROJECT_ROOT=\"\$TEST_DIR\" make_fixture" "run $AUD $SEC")
+    # A command substitution is not a list of names; this one is the repo itself.
+    sub=$(_case subst "export PROJECT_ROOT=\"\$(cd \"\$D/../..\" && pwd)\"" "run $AUD $SEC")
+    local f
+    for f in "$repo" "$cmd" "$sub"; do
+        run python3 "$LINT" "$f"
+        echo "$output"
+        [ "$status" -eq 1 ]
+    done
+}
+
+@test "T-6015 control: python env.update roots the file at a fixture, not at the repo" {
+    local d="$BATS_TEST_TMPDIR/upd" call='subprocess.run([FW, "audit", "--sec''tion", "oe-daily"], env=env)'
+    mkdir -p "$d"
+    printf 'env.update(PROJECT_ROOT=str(root), CONTEXT_DIR="x")\n%s\n' "$call" > "$d/test_fixture.py"
+    printf 'env.update(PROJECT_ROOT=str(REPO), CONTEXT_DIR="x")\n%s\n' "$call" > "$d/test_repo.py"
+    run python3 "$LINT" "$d"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"test_repo.py:2:"* ]]
+    [[ "$output" != *"test_fixture.py"* ]]
+}
+
+@test "T-6015 control: a docstring naming the command passes; a real call below it is flagged" {
+    local d="$BATS_TEST_TMPDIR/doc" sec='--sec''tion'
+    mkdir -p "$d"
+    printf '"""Title.\n\nChecked by `fw audit %s tree`.\n"""\n' "$sec" > "$d/test_doc.py"
+    printf '"""Title.\n\nChecked by `fw audit %s tree`.\n"""\nsubprocess.run([FW, "audit", "%s", "tree"])\n' "$sec" "$sec" > "$d/test_call.py"
+    printf 'SCRIPT = """\nfw audit %s tree\n"""\n' "$sec" > "$d/test_script.py"
+    run python3 "$LINT" "$d"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" != *"test_doc.py"* ]]
+    [[ "$output" != *"test_call.py:3:"* ]]
+    [[ "$output" == *"test_call.py:5:"* ]]
+    [[ "$output" == *"test_script.py:2:"* ]]
+}

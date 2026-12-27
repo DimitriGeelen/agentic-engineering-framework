@@ -101,8 +101,8 @@ cost_estimate_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] The three lines no longer count as findings, by recognising the form or by a marker with a reason; the lint's positive controls still pass
-- [ ] `tests/unit/t4401_audit_live_repo_lint.bats` passes in full
+- [x] The three lines no longer count as findings, by recognising the form or by a marker with a reason; the lint's positive controls still pass
+- [x] `tests/unit/t4401_audit_live_repo_lint.bats` passes in full
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -289,8 +289,15 @@ cost_estimate_proposed:
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+timeout 300 bats tests/unit/t4401_audit_live_repo_lint.bats
+bin/fw vendor self --check --task T-6015
 
 ## RCA
+
+**Symptom:** t4401 fails and names three test files, none of which audits the real repo.
+**Root cause:** `tools/audit-live-repo-lint.py` knew one way per language to root a file at a fixture: `export PROJECT_ROOT=x` alone on its line, and `env["PROJECT_ROOT"] = x`. t5102 exports a second name on the same line, t5915 uses `env.update(PROJECT_ROOT=...)`, and t5922 only names the command in its docstring, which the lint read as code.
+**Why structurally allowed:** the lint runs only as a unit test, so the three tasks that added those files closed without seeing it, and the suite then stayed red.
+**Prevention:** the three forms are recognised, each pinned by a control that also shows the nearest live form is still flagged: the same export or update naming the repo, an assignment that is only a command's prefix, a command substitution, a real call below a docstring, and a script held in a string.
 
 <!-- REQUIRED for bug-class tasks (workflow_type=build with bug-tag, OR title matches
      fix/bug/rca/broken/crash/error/regression/fail/hotfix).
@@ -369,6 +376,11 @@ cost_estimate_proposed:
      - **Why:** [rationale]
      - **Rejected:** [alternatives and why not]
 -->
+
+### 2026-12-27 — is the lint wrong, or the three tests?
+- **Chose:** the lint. It now recognises the three forms; the tests are unchanged.
+- **Why:** all three tests already do what the lint asks for (two use a fixture project, one runs no audit), and the forms are common in this suite, so the next test using one would be flagged again.
+- **Rejected:** `live-audit-ok` markers on the three lines. The marker is for a test whose subject is the live repo's own audit; here its reason would be untrue.
 
 ## Decision
 

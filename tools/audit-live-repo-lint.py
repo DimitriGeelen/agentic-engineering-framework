@@ -14,10 +14,12 @@ with `--section` / `--sections`. It is FIXTURE-ROOTED when:
   - the statement itself sets PROJECT_ROOT to something other than the repo
     (`$FRAMEWORK_ROOT`, `$REPO_ROOT`, `$FW_ROOT`, `$PWD`, `.`), or
   - the file makes a PERSISTENT assignment of PROJECT_ROOT to such a value (a
-    setup() `export PROJECT_ROOT=...`, a python `env["PROJECT_ROOT"] = ...`)
+    setup() `export PROJECT_ROOT=... [OTHER_NAME ...]`, a python
+    `env["PROJECT_ROOT"] = ...` or `env.update(PROJECT_ROOT=...)`)
     and the statement does not reset it to the repo. A statement-prefix
     assignment roots only its own statement.
 The lockless `--check <id>` path (T-4209) is not an audit call: it takes no lock.
+Neither is a python docstring that names the command (T-6015).
 
 Escape hatch: a comment line directly above the statement reading
 `# live-audit-ok: <reason>` (the reason is required). Use it only for a test
@@ -26,6 +28,7 @@ whose subject is the live repo's own audit cost, and say why in the reason.
 Usage: audit-live-repo-lint.py [PATH ...]   (files or directories; default tests/unit)
 Exit 0 and "clean" when nothing is flagged; 1 with one line per offender.
 """
+import ast
 import os
 import re
 import sys
@@ -37,7 +40,12 @@ AUDIT_CALL = re.compile(
 REPO_VALUE = r"(?:[\"']?\$\{?(?:FRAMEWORK_ROOT|REPO_ROOT|FW_ROOT|PWD)\}?[\"']?|\.|[\"']\.[\"'])(?=\s|$|;|\))"
 PR_ASSIGN = re.compile(r"\bPROJECT_ROOT=(\S*)")
 PERSISTENT_ASSIGN = re.compile(r"^[ \t]*(?:export[ \t]+)?PROJECT_ROOT=(\S+)[ \t]*(?:;[ \t]*)?(?:#.*)?$", re.M)
-PY_ASSIGN =re.compile(r"""\[\s*["']PROJECT_ROOT["']\s*\]\s*=\s*(.+)""")
+# `export PROJECT_ROOT=x FRAMEWORK_ROOT B=y` (T-6015). `export` is required: without
+# it the words after the assignment are a command, and the assignment is its prefix.
+EXPORT_MANY = re.compile(
+    r"^[ \t]*export[ \t]+PROJECT_ROOT=(\S+)(?:[ \t]+[A-Za-z_]\w*(?:=\S*)?)+[ \t]*(?:;[ \t]*)?(?:#.*)?$", re.M)
+PY_ASSIGN = re.compile(r"""\[\s*["']PROJECT_ROOT["']\s*\]\s*=\s*(.+)""")
+PY_UPDATE = re.compile(r"""\.update\(\s*PROJECT_ROOT\s*=\s*(.+)""")
 MARKER = re.compile(r"^\s*#\s*live-audit-ok:\s*\S")
 # Lines that only NAME an audit call: prose, generated cron/yaml text, help output.
 NOT_A_CALL = re.compile(r"^\s*(#|echo\b|printf\b|command:|\*/|\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+root\b)|^\s*[\"']|^\s*-\s")
@@ -50,7 +58,22 @@ def _is_repo_value(v):
 
 def _py_repo_value(v):
     v = v.strip()
-    return bool(re.match(r"str\(\s*REPO_ROOT\s*\)|REPO_ROOT\b|os\.getcwd\(\)", v))
+    return bool(re.match(r"(?:str\(\s*)?(?:REPO_ROOT|FRAMEWORK_ROOT|FW_ROOT|REPO|ROOT)\s*(?:[),]|$)|os\.getcwd\(\)", v))
+
+
+def _docstring_lines(text):
+    """Line numbers inside python docstrings. Other strings are not skipped: a
+    script held in one may be run."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return set()
+    out = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) \
+                and ast.get_docstring(node, clean=False) is not None:
+            out.update(range(node.body[0].lineno, node.body[0].end_lineno + 1))
+    return out
 
 
 def _statements(lines):
@@ -72,15 +95,13 @@ def _statements(lines):
 
 def _file_has_fixture_root(text, is_py):
     if is_py:
-        return any(not _py_repo_value(m.group(1)) for m in PY_ASSIGN.finditer(text))
+        return any(not _py_repo_value(m.group(1)) for rx in (PY_ASSIGN, PY_UPDATE) for m in rx.finditer(text))
     # Only a PERSISTENT assignment (`export PROJECT_ROOT=x`, or the assignment as
     # the whole statement) roots the file. A prefix (`PROJECT_ROOT=x cmd`,
     # `env PROJECT_ROOT=x cmd`) is local to its own statement, so it must not
     # excuse a bare call elsewhere in the file.
-    for m in PERSISTENT_ASSIGN.finditer(text):
-        if not _is_repo_value(m.group(1)):
-            return True
-    return False
+    return any(not _is_repo_value(m.group(1))
+               for rx in (PERSISTENT_ASSIGN, EXPORT_MANY) for m in rx.finditer(text))
 
 
 def lint_file(path):
@@ -89,9 +110,10 @@ def lint_file(path):
     is_py = path.endswith(".py")
     lines = text.splitlines(True)
     file_fixture = _file_has_fixture_root(text, is_py)
+    docstrings = _docstring_lines(text) if is_py else set()
     findings = []
     for lineno, stmt in _statements(lines):
-        if NOT_A_CALL.match(stmt):
+        if lineno in docstrings or NOT_A_CALL.match(stmt):
             continue
         if not (SECTION.search(stmt) and AUDIT_CALL.search(stmt)):
             continue
