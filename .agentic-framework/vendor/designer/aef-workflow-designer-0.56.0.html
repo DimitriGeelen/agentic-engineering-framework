@@ -1355,11 +1355,9 @@ font-family: 'Outfit';
   .io-v11 { margin: -1px 0 3px 2px; padding: 2px 0 2px 7px; border-left: 2px solid var(--border); }
   .io-v11-kv { line-height: 1.5; }
   .io-v11 .kv, .wf-v11 .kv { display: inline-block; max-width: 100%; overflow-wrap: anywhere; margin-right: 4px; }
-  .io-v11-kid { overflow-wrap: anywhere; }
   .io-v11 .k, .wf-v11 .k { color: var(--text-faint); }
   .io-v11 .v, .wf-v11 .v { color: var(--text); }
   .io-v11 .d { color: var(--text-faint); font-style: italic; margin-left: 4px; }
-  .io-v11-kid { padding-left: 2px; }
   /* T-1303: a Check finding on this io (mapping v1.1 lint), under its row; the edge colour is the severity's */
   .io-findings { margin: 0 0 3px 2px; min-width: 0; }
   .io-finding { padding: 2px 0 2px 7px; border-left: 2px solid var(--orange); font-size: 11px; line-height: 1.4;
@@ -1368,7 +1366,6 @@ font-family: 'Outfit';
   .io-finding-sev { font-family: var(--mono); font-size: 10px; font-weight: 600; margin-right: 5px; color: var(--orange); }
   .io-finding[data-sev="ERROR"] .io-finding-sev { color: var(--red); }
   .io-finding-rule { display: block; font-family: var(--mono); font-size: 10px; color: var(--text-dim); }
-  .io-v11-kid .tag { color: var(--accent); }
   /* T-1301: the io attributes editor, under its row, behind a toggle */
   .io-attrs-toggle { font-family: var(--mono); font-size: 10px; color: var(--text-dim); cursor: pointer; margin: 0 0 4px 2px;
                      padding: 1px 0 1px 7px; user-select: none; }
@@ -1415,7 +1412,31 @@ font-family: 'Outfit';
   .io-field-when { font-family: var(--mono); font-size: 10px; color: var(--text-dim); white-space: nowrap; }
   .io-attr-hint { grid-column: 2; font-size: 10px; color: var(--orange); }
   .io-attr-hint:empty { display: none; }
-  .io-v11-when { padding-left: 14px; }
+  /* T-1943 (T-1937 GO, slice A): object → fields → rules */
+  .io-v11-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-family: var(--sans); }
+  .io-v11-verb { font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; padding: 0 4px; border-radius: 3px; }
+  .io-v11-verb.reads { color: var(--blue); background: var(--blue-soft); }
+  .io-v11-verb.writes { color: var(--accent); background: var(--accent-soft); }
+  .io-v11-obj { font-size: 12px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+  .io-v11-sys { font-size: 10.5px; color: var(--text-hint); white-space: nowrap; }   /* T-1943: moves to the next line whole, never split */
+  .io-v11-op { font-family: var(--sans); font-size: 10.5px; color: var(--text-hint); margin-top: 1px; }
+  .io-v11-fields { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 8px; row-gap: 2px; margin-top: 4px; }
+  .io-v11-fname { color: var(--text); overflow-wrap: normal; word-break: normal; min-width: 0; }   /* T-1947: breaks at <wbr> after . or _ */
+  .io-v11-rules { min-width: 0; }
+  .io-v11-rule { font-family: var(--sans); font-size: 10.5px; color: var(--text-hint); overflow-wrap: anywhere; }
+  .io-v11-rule b { font-family: var(--mono); font-weight: 400; color: var(--text); }
+  .io-v11-rule.cond { font-style: normal; }
+  .io-v11-pill.cond { color: var(--orange); }
+  .io-v11-and { color: var(--text-dim); }
+  .io-v11-check { display: inline; white-space: normal; }   /* T-1949: wraps between values (|) and checks (&); the operator is glued to its value */
+  .io-v11-check b { white-space: nowrap; }
+  .io-v11-sys.none { font-style: italic; color: var(--text-dim); }
+  .io-v11-pill { display: inline-block; font-family: var(--mono); font-size: 9.5px; padding: 0 4px; border-radius: 3px; background: var(--surface-3); color: var(--text-dim); font-style: normal; }
+  .io-v11-pill.key { color: var(--blue); } .io-v11-pill.req { color: var(--orange); }
+  .io-v11-tech { margin-top: 3px; font-family: var(--sans); font-size: 10.5px; color: var(--text-dim); }
+  .io-v11-tech > summary { cursor: pointer; }
+  .io-v11-techgrid { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 8px; font-family: var(--mono); font-size: 10px; margin-top: 2px; }
+  .io-v11-techgrid .k { color: var(--text-dim); min-width: 0; overflow-wrap: normal; } .io-v11-techgrid .v { color: var(--text); overflow-wrap: anywhere; min-width: 0; }
   .wf-v11 .wf-v11-pfx { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; margin-top: 3px; }
   .wf-v11 .wf-v11-pfx > span { overflow-wrap: anywhere; min-width: 0; }
 
@@ -10128,7 +10149,23 @@ function v11Span(parent, k, v, derived) {
   parent.appendChild(sp);
   return sp;
 }
-function ioV11Block(item, isInput, node, editing) {   // editing (T-1301): the editor shows the attributes; keep derived + children
+// T-1943 (T-1937 GO, slice A): a v1.1 io as object → fields → rules. The head line says what the io does to which object
+// in which system (a coloured READS/WRITES verb); a line in words gives cardinality, operation and the io's own role;
+// then one row per field (its key in a fixed left column) with its role, marks, conditions, expectations and example in
+// words, each phrased rule carrying its raw XML as a tooltip; attributes an author rarely needs sit behind a closed
+// "Technical details". Phrases follow mapping v1.1's expectation table (T-4415). Display only: it reads item.extra,
+// item.children and the kept process aef:meta, and writes nothing back. A plain v1 io still shows no block.
+// Operators, as the operator asked (2026-12-26): = for const and enum (values joined by |), ≥ ≤ for inclusive and > <
+// for exclusive bounds; a pattern reads "matches"; a state reads as a token (is_missing, is_null, is_present). One
+// field's checks are joined by & (mapping v1.1 joins every aef:expect on an io with AND).
+const V11_PHRASE = { const: '=', enum: '=', minimum: '\u2265', maximum: '\u2264',
+  exclusiveMinimum: '>', exclusiveMaximum: '<', pattern: 'matches' };
+const V11_STATE = { present: 'is_present', absent: 'is_missing', null: 'is_null' };
+const V11_ROLE = { match: 'finds the record', write: 'written', create: 'set when created', read: 'read' };
+const V11_OPERATION = { read: 'reads', create: 'creates', update: 'updates', upsert: 'update, or create if missing',
+  delete: 'deletes' };
+const v11Local = q => { const s = String(q || ''); const i = s.indexOf(':'); return i > 0 && !/^[a-z]+:\/\//i.test(s) ? s.slice(i + 1) : s; };
+function ioV11Block(item, isInput, node, editing) {   // editing (T-1301): the editor shows the fields; keep derived + children
   const attrs = new Map(item.extra || []);
   // T-1302: while editing, the fields are rows in the editor; expectations and examples stay here, read-only
   const kids = v11ParseFragment(item.children || []).filter(c => c.namespaceURI === AEF_EXT_NS &&
@@ -10142,8 +10179,8 @@ function ioV11Block(item, isInput, node, editing) {   // editing (T-1301): the e
   if (!attrs.has(sysKey)) {
     const stepDefault = node && node.aef && node.aef[sysKey];
     const p = pfx(attrs.get('fieldRef')) || pfx(attrs.get('typeRef'));
-    if (stepDefault) derivedSys = [String(stepDefault), 'derived · step default'];
-    else if (p && p.system) derivedSys = [p.system, `derived · prefix ${p.name}`];
+    if (stepDefault) derivedSys = [String(stepDefault), 'step default'];
+    else if (p && p.system) derivedSys = [p.system, `from its prefix ${p.name}`];
   }
   // 2.3: in a map that is not v1.1, a `ref` whose prefix is declared kind="field" reads as fieldRef
   let refAsField = null;
@@ -10151,57 +10188,145 @@ function ioV11Block(item, isInput, node, editing) {   // editing (T-1301): the e
     const p = pfx(attrs.get('ref'));
     if (p && p.kind === 'field') refAsField = attrs.get('ref');
   }
-  const shown = editing ? [] : IO_V11_ATTRS.filter(k => attrs.has(k));
-  // T-1304: the v1 attributes v1.1 keeps (2.3): `ref` (a data-object identity unless the rule above reads it as a
-  // fieldRef, then shown once, as that) and `dataType` (informational only). Producers write them today (greenfield's
-  // style A: ref="nid:attr-…" dataType="id"); hiding them hid a producer's whole link to its ontology.
-  const v1Ref = !editing && attrs.has('ref') && !refAsField ? attrs.get('ref') : null;
-  const v1DataType = !editing && attrs.has('dataType') ? attrs.get('dataType') : null;
-  if (!shown.length && !kids.length && !derivedSys && !refAsField && v1Ref === null && v1DataType === null) return null;
+  // T-1304: the v1 attributes v1.1 keeps (2.3): `ref` (an identity unless read as fieldRef above) and `dataType`
+  const v1Ref = attrs.has('ref') && !refAsField ? attrs.get('ref') : null;
+  const v1DataType = attrs.has('dataType') ? attrs.get('dataType') : null;
+  const tech = IO_V11_ATTRS.filter(k => attrs.has(k) && !(editing && k !== sysKey && k !== 'fieldRef' && k !== 'typeRef'));
+  if (!tech.length && !kids.length && !derivedSys && !refAsField && v1Ref === null && v1DataType === null) return null;
 
-  const box = document.createElement('div');
-  box.className = 'io-v11';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const box = el('div', 'io-v11');
   box.title = 'mapping v1.1 · read-only';
-  if (shown.length || derivedSys || refAsField || v1Ref !== null || v1DataType !== null) {
-    const kv = document.createElement('div');
-    kv.className = 'io-v11-kv';
-    if (refAsField) v11Span(kv, 'fieldRef', refAsField, 'derived · from ref');
-    // the hints say what the attribute IS, not a version: a bare "v1" read as the version of the referenced item (T-1304 sweep)
-    if (v1Ref !== null) v11Span(kv, 'ref', v1Ref, 'v1 attribute').title =
-      'ref (v1 attribute): what this input/output refers to, e.g. an ontology IRI. Kept as written.';
-    for (const k of shown) v11Span(kv, k, attrs.get(k));
-    if (v1DataType !== null) v11Span(kv, 'dataType', v1DataType, 'informational').title =
-      'dataType (v1 attribute): informational only. It does not change the type, and it is kept as written.';
-    if (derivedSys) v11Span(kv, sysKey, derivedSys[0], derivedSys[1]);
-    box.appendChild(kv);
-  }
-  const addr = el => el.getAttribute('path') || el.getAttribute('fieldRef') || '(key not named)';
-  const keywords = el => {   // [[keyword, value], ...] of an aef:expect / aef:when (section 8)
-    const out = [];
-    for (const k of IO_V11_KEYWORDS) if (el.hasAttribute(k)) out.push([k, el.getAttribute(k)]);
-    const vals = Array.from(el.children).filter(c => c.localName === 'value').map(c => c.textContent);
-    if (vals.length) out.push(['enum', vals.join(', ')]);
-    if (el.hasAttribute('ruleRef')) out.push(['ruleRef', el.getAttribute('ruleRef') + (el.hasAttribute('ruleLanguage') ? ` (${el.getAttribute('ruleLanguage')})` : '')]);
-    return out;
+
+  // -- head: verb, object, system
+  const typeRef = attrs.get('typeRef') || '';
+  const objectName = typeRef ? v11Local(typeRef)
+    : attrs.has('schemaRef') ? 'schema ' + (String(attrs.get('schemaRef')).replace(/[?#].*$/, '').split('/').filter(Boolean).pop() || attrs.get('schemaRef'))
+    : attrs.has('fieldRef') ? v11Local(attrs.get('fieldRef'))
+    : refAsField ? v11Local(refAsField)
+    : v1Ref !== null ? v1Ref
+    : (item.name || '');
+  const head = el('div', 'io-v11-head');
+  head.appendChild(el('span', 'io-v11-verb ' + (isInput ? 'reads' : 'writes'), isInput ? 'READS' : 'WRITES'));
+  if (objectName) { const o = el('span', 'io-v11-obj', objectName); o.title = typeRef || attrs.get('schemaRef') || attrs.get('fieldRef') || refAsField || v1Ref || ''; head.appendChild(o); }
+  const sys = attrs.get(sysKey) || (derivedSys && derivedSys[0]);
+  // always the direction and the system (operator, 2026-12-26): "from X" on an input, "to X" on an output, or "system not
+  // named" when the map names none. The short name only, so the head stays one line (T-1943 review); where a derived one
+  // came from is its tooltip and a Technical details row.
+  { const sp = el('span', 'io-v11-sys' + (sys ? '' : ' none'), (isInput ? 'from ' : 'to ') + (sys ? v11Local(sys) : '\u2014 system not named'));
+    sp.title = !sys ? 'the map names no ' + sysKey + ' for this io' : derivedSys && !attrs.get(sysKey) ? `${sys} (derived · ${derivedSys[1]})` : sys;
+    head.appendChild(sp); }
+  box.appendChild(head);
+
+  // -- what it does, in words
+  const op = [];
+  if (attrs.get('cardinality') === 'one') op.push('one record');
+  else if (attrs.get('cardinality') === 'many') op.push('a list');
+  if (attrs.has('operation')) op.push(V11_OPERATION[attrs.get('operation')] || attrs.get('operation'));
+  if (attrs.has('role')) op.push(V11_ROLE[attrs.get('role')] || attrs.get('role'));
+  if (op.length) box.appendChild(el('div', 'io-v11-op', op.join(' · ')));
+
+  // -- one row per field key
+  // T-1947 (found by the T-1945 AEF dogfood): a key whose dotted segments include the io's object shows only what follows
+  // it (aef.worker_run.model_used under WorkerRun is model_used), since the head already names the object; the object is
+  // matched without case and separators. The full key goes to Technical details.
+  const objNorm = typeRef ? v11Local(typeRef).toLowerCase().replace(/[_-]/g, '') : '';
+  const shortened = new Map();   // shown key -> full key, for Technical details
+  const keyOf = c => {
+    const full = c.getAttribute('path') || v11Local(c.getAttribute('fieldRef') || '') || '(key not named)';
+    if (!objNorm) return full;
+    const segs = full.split('.');
+    const i = segs.findIndex(sg => sg.toLowerCase().replace(/[_-]/g, '') === objNorm);
+    if (i < 0 || i >= segs.length - 1) return full;
+    const shown = segs.slice(i + 1).join('.');
+    if (!shortened.has(shown)) shortened.set(shown, c.getAttribute('path') || c.getAttribute('fieldRef'));
+    return shown;
   };
-  const kidLine = (cls, tagText, address, pairs) => {
-    const line = document.createElement('div');
-    line.className = cls;
-    const head = document.createElement('span'); head.className = 'kv';
-    const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = tagText + ' '; head.appendChild(tag);
-    const a = document.createElement('span'); a.className = 'v'; a.textContent = address; head.appendChild(a);
-    line.appendChild(head);
-    for (const [k, v] of pairs) v11Span(line, k, v);
-    box.appendChild(line);
+  // row per key: role and marks first, then conditions (they say WHEN the field applies), then one line of checks joined
+  // by &, then notes and the example
+  const rows = new Map();
+  const fullRefs = [];
+  const rowOf = k => { if (!rows.has(k)) rows.set(k, { pre: [], cond: [], checks: [], notes: [], ex: [] }); return rows.get(k); };
+  const rule = (text, raw, cls) => { const r = el('div', 'io-v11-rule' + (cls ? ' ' + cls : '')); r.append(...text); if (raw) r.title = raw; return r; };
+  const val = v => el('b', null, v);
+  const seg = (parts, raw) => { const sp = el('span', 'io-v11-check'); sp.append(...parts); sp.title = raw; return sp; };
+  const checksOf = e => {   // { checks: [segment], notes: [rule node] } for an aef:expect / aef:when
+    const checks = [], notes = [];
+    for (const k of IO_V11_KEYWORDS) {
+      if (!e.hasAttribute(k)) continue;
+      const v = e.getAttribute(k), raw = `${k}="${v}"`;
+      if (V11_STATE[k] && v === 'true') checks.push(seg([val(V11_STATE[k])], raw));
+      else if (V11_PHRASE[k]) checks.push(seg([V11_PHRASE[k] + '\u00a0', val(k === 'const' && v === '' ? '"" (empty text)' : v)], raw));
+      else if (k === 'description') notes.push(rule(['means: ', val(v)], raw));
+      else checks.push(seg([k + '\u00a0', val(v)], raw));
+    }
+    const vals = Array.from(e.children).filter(c => c.localName === 'value').map(c => c.textContent);
+    // T-1949: one value per <b>, so a long list wraps between values at " | ", never inside one or away from its "="
+    if (vals.length) checks.push(seg([V11_PHRASE.enum + '\u00a0', ...vals.flatMap((v, i) => i ? [' | ', val(v)] : [val(v)])], 'aef:value: ' + vals.join(', ')));
+    if (e.hasAttribute('ruleRef')) notes.push(rule(['rule ', val(e.getAttribute('ruleRef') + (e.hasAttribute('ruleLanguage') ? ` (${e.getAttribute('ruleLanguage')})` : ''))],
+      `ruleRef="${e.getAttribute('ruleRef')}"`));
+    return { checks, notes };
   };
+  const joined = segs => { const out = []; segs.forEach((g, i) => { if (i) out.push(el('span', 'io-v11-and', ' & ')); out.push(g); }); return out; };
   for (const c of kids) {
     if (c.localName === 'field') {
-      const more = ['role', 'required', 'cardinality'].filter(k => c.hasAttribute(k)).map(k => [k, c.getAttribute(k)]);
-      if (c.hasAttribute('path') && c.hasAttribute('fieldRef')) more.unshift(['fieldRef', c.getAttribute('fieldRef')]);
-      kidLine('io-v11-kid', 'field', addr(c), more);
-      for (const w of Array.from(c.children).filter(x => x.localName === 'when')) kidLine('io-v11-kid io-v11-when', 'when', addr(w), keywords(w));
-    } else if (c.localName === 'expect') kidLine('io-v11-kid', 'expect', addr(c), keywords(c));
-    else kidLine('io-v11-kid', 'example', `${addr(c)} = ${c.getAttribute('value') || ''}`, []);   // documentation only (9.1)
+      const k = keyOf(c), row = rowOf(k);
+      if (c.hasAttribute('fieldRef')) fullRefs.push([k, c.getAttribute('fieldRef')]);
+      const role = c.getAttribute('role');
+      if (role === 'match') row.pre.push(rule([el('span', 'io-v11-pill key', 'key'), ' ' + V11_ROLE.match], 'role="match"'));
+      else if (role) row.pre.push(rule([V11_ROLE[role] || role], `role="${role}"`));
+      if (c.getAttribute('cardinality') === 'many') row.pre.push(rule([el('span', 'io-v11-pill', 'list')], 'cardinality="many"'));
+      if (c.getAttribute('required') === 'true') row.pre.push(rule([el('span', 'io-v11-pill req', 'required')], 'required="true"'));
+      for (const w of Array.from(c.children).filter(x => x.localName === 'when')) {
+        const { checks, notes } = checksOf(w);
+        const what = el('span', 'io-v11-check');   // "Kind = TradeIn" stays together on one line
+        what.append(val(w.getAttribute('path') || w.getAttribute('fieldRef') || '(key not named)'), ' ', ...joined(checks));
+        const r = rule([el('span', 'io-v11-pill cond', 'condition'), ' when ', what], null, 'cond');
+        r.title = 'aef:when ' + checks.map(g => g.title).join(' ');
+        row.cond.push(r, ...notes);
+      }
+    } else if (c.localName === 'expect') {
+      const { checks, notes } = checksOf(c), row = rowOf(keyOf(c));
+      row.checks.push(...checks); row.notes.push(...notes);
+    } else {
+      rowOf(keyOf(c)).ex.push(rule(['e.g. ', val(c.getAttribute('value') || '')], `aef:example value="${c.getAttribute('value') || ''}"`));
+    }
+  }
+  if (rows.size) {
+    const grid = el('div', 'io-v11-fields');
+    for (const [k, r] of rows) {
+      // T-1947: a long name breaks only after . or _, never inside a word
+      const fname = el('div', 'io-v11-fname');
+      k.split(/(?<=[._])/).forEach((part, j) => { if (j) fname.appendChild(document.createElement('wbr')); fname.appendChild(document.createTextNode(part)); });
+      fname.title = shortened.get(k) || k;
+      grid.appendChild(fname);
+      const cell = el('div', 'io-v11-rules');
+      const lines = [...r.pre, ...r.cond, ...(r.checks.length ? [rule(joined(r.checks), null, 'checks')] : []), ...r.notes, ...r.ex];
+      if (!lines.length) cell.appendChild(el('div', 'io-v11-rule', '\u00b7'));
+      lines.forEach(x => cell.appendChild(x));
+      grid.appendChild(cell);
+    }
+    box.appendChild(grid);
+  }
+
+  // -- technical details, closed: what an author rarely needs, every raw attribute kept reachable
+  const techRows = [];
+  for (const k of tech) techRows.push([k, attrs.get(k)]);
+  if (refAsField) techRows.push(['fieldRef', refAsField + ' (derived · from ref)']);
+  if (v1Ref !== null) techRows.push(['ref', v1Ref + ' (v1 attribute)']);
+  if (v1DataType !== null) techRows.push(['dataType', v1DataType + ' (informational)']);
+  if (derivedSys && !attrs.get(sysKey)) techRows.push([sysKey, derivedSys[0] + ' (derived · ' + derivedSys[1] + ')']);
+  for (const [k, r] of fullRefs) if (!shortened.has(k)) techRows.push(['field ' + k, r]);
+  for (const [k, r] of shortened) techRows.push(['field ' + k, '\u2192 ' + r]);
+  if (techRows.length) {
+    const d = el('details', 'io-v11-tech');
+    d.appendChild(el('summary', null, 'Technical details'));
+    const g = el('div', 'io-v11-techgrid');
+    // T-1949: a long key breaks after . or _ inside its 96 px column, never over the value
+    const wbrSpan = (cls, text) => { const sp = el('span', cls); String(text).split(/(?<=[._ ])/).forEach((part, j) => { if (j) sp.appendChild(document.createElement('wbr')); sp.appendChild(document.createTextNode(part)); }); return sp; };
+    for (const [k, v] of techRows) { g.appendChild(wbrSpan('k', k)); g.appendChild(el('span', 'v', v)); }
+    d.appendChild(g);
+    box.appendChild(d);
   }
   return box;
 }
@@ -15660,8 +15785,45 @@ function ioBlockXml(inputs, outputs) {
   for (const o of outputs) out += ioOpen(`          <aef:output${ioAttrsXml(o, false)}`, o.children);
   return out + `        </aef:io>`;
 }
+// T-1948 (found on AEF's task-lifecycle v7 by the T-1945 dogfood): the browser's serializer rewrites quoting
+// (description='... "name" ...' came back as description="... &quot;name&quot; ..."), so "verbatim" has to be the
+// source text itself. Each aef:io element's text is sliced from the file, matched to the DOM's aef:io elements in
+// document order; comments and CDATA are masked first so text inside them is never taken for an element. If the counts
+// differ, or an io uses another prefix (its text could not be written under the root's aef: declaration), there is no
+// slice and the serializer stands in, as before; so too for one slice that does not stand on its own (below).
+let _ioSource = new WeakMap();
+function ioSourceTexts(text, doc) {
+  const out = new WeakMap();
+  const els = Array.from(doc.getElementsByTagNameNS(AEF_EXT_NS, 'io')).filter(e => e.prefix === 'aef');
+  if (!els.length) return out;
+  const masked = String(text).replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, m => ' '.repeat(m.length));
+  const found = [];
+  const open = /<aef:io(?=[\s>\/])/g;
+  let m;
+  while ((m = open.exec(masked))) {
+    const gt = masked.indexOf('>', m.index);
+    if (gt < 0) return out;
+    if (masked[gt - 1] === '/') { found.push(text.slice(m.index, gt + 1)); open.lastIndex = gt + 1; continue; }
+    const close = masked.indexOf('</aef:io>', gt);
+    if (close < 0) return out;
+    found.push(text.slice(m.index, close + '</aef:io>'.length));
+    open.lastIndex = close + '</aef:io>'.length;
+  }
+  if (found.length !== els.length) return out;
+  // A slice is trusted only if it stands on its own: parsed alone, under nothing but the aef: declaration, it must parse
+  // and be the same element the DOM holds. A prefix the file declares elsewhere (x:schema bound on the root, found by
+  // _t1243) leaves it unbound, so it fails to parse; a '>' inside an attribute value that cut the slice short makes a
+  // different element. Either way that io keeps the serializer's copy, never a guess.
+  const ser = new XMLSerializer();
+  els.forEach((e, i) => {
+    const d = new DOMParser().parseFromString(`<w xmlns:aef="http://anchorpoint.framework/aef/extensions">${found[i]}</w>`, 'application/xml');   // literal: T-044 checks every xmlns:aef value
+    const alone = d.getElementsByTagName('parsererror').length ? null : d.documentElement.firstElementChild;
+    if (alone && d.documentElement.childNodes.length === 1 && ser.serializeToString(alone) === ser.serializeToString(e)) out.set(e, found[i]);
+  });
+  return out;
+}
 function ioKeptXml(ioEl, io) {
-  const x = ioChildXml({ ownerDocument: ioEl.ownerDocument, childNodes: [ioEl] });
+  const x = _ioSource.get(ioEl) ? [_ioSource.get(ioEl)] : ioChildXml({ ownerDocument: ioEl.ownerDocument, childNodes: [ioEl] });
   const src = x && x[0];
   if (!src || src === ioBlockXml(io.inputs, io.outputs)) return null;
   return { xml: src, sig: ioSig(io) };
@@ -16025,7 +16187,7 @@ const BPMN_EXPORTER = 'aef-workflow-designer';
 //
 // KEEP IN STEP WITH ./VERSION. Not by remembering — tools/_t808-version-parity.sh is
 // wired into release-designer.sh ahead of every write to dist/.
-const APP_VERSION = '0.56.0-be.2';
+const APP_VERSION = '0.56.0';
 
 // A comment is the document's doc block only if it LEADS the document — appears
 // before any element child — and is not our own trailer. Position is the rule AEF's
@@ -18276,6 +18438,7 @@ function parseBpmnXml(text) {
   const AEF_NS  = 'http://anchorpoint.framework/aef/extensions';
   const byBpmn = (parent, local) => Array.from(parent.getElementsByTagNameNS(BPMN_NS, local));
   const byAef  = (parent, local) => Array.from(parent.getElementsByTagNameNS(AEF_NS, local));
+  _ioSource = ioSourceTexts(text, doc);   // T-1948: each aef:io's text exactly as the file has it
 
   // ---- BPMN DI intake (T-340, operator ruling 2026-08-14, candidate (b)) ----
   //
