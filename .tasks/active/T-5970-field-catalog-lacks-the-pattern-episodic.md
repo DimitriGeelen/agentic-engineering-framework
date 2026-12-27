@@ -57,20 +57,21 @@ date_finished: null
 ## Context
 
 <!-- All four parts are required before source edits (T-4907). Plain language; link design docs for substantial tasks. -->
-**Background / trigger:** <what happened, who reported it, evidence (message id, task, log)>
+**Background / trigger:** the T-5911 re-pin to designer 0.56.0-be.2 (2026-12-27; docs/reports/T-5911-designer-0560-be2-repin.md) turned on 832's new W-XML-IO-TYPE-UNKNOWN check. It warns six times on aef-inception-flow, aef-inception-lifecycle and aef-task-lifecycle: their io name typeRefs `Pattern`, `Episodic` and `ResearchReport`, which `policy/aef-field-catalog.json` has no object for.
 
-**Problem / hypothesis:** <what we think is wrong and why>
+**Problem / hypothesis:** the catalog generator (`tools/field_catalog.py`) covers task, verdict, worker and other records, but not the pattern register, episodic summaries or inception research reports, although the maps correctly say tasks read and write them.
 
-**Goal:** <what we are trying to achieve>
+**Goal:** add the three objects to the catalog from the code that writes them, so the maps validate with no warnings; v1.8.16 should ship clean maps.
 
-**Expected outcome:** <what will be different when this is done>
+**Expected outcome:** `policy/aef-field-catalog.json` has `Pattern`, `Episodic` and `ResearchReport` objects with their fields; `validate-workflow-0.56.0-be.2.py --field-catalog` gives 0 errors and 0 warnings on every map; catalog tests and the corpus census stay green.
 
 ## Acceptance Criteria
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] [First criterion]
-- [ ] [Second criterion]
+- [ ] `tools/field_catalog.py` declares Pattern (the patterns register), Episodic (the episodic summary written at task completion) and ResearchReport (an inception's docs/reports artefact), each with owners in the code that writes it and its fields; `python3 tools/field_catalog.py generate` and `check` pass
+- [ ] Every map's latest version validates with 0 errors and 0 warnings under the 0.56.0-be.2 validator with `--field-catalog policy/aef-field-catalog.json`
+- [ ] Catalog tests (`tests/unit/test_t5913_field_catalog.py`), `python3 lib/designer_store.py check .context/designer/projects`, invariants and vendor check green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
