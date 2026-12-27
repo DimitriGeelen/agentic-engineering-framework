@@ -3964,52 +3964,86 @@ _LINKS_EVER: dict[tuple, frozenset[str]] = {}
 def _links_ever(root: Path, *revs: str) -> frozenset[str]:
     """Every path of the project, `_folded`, that is or was a symbolic link (or a submodule, whose content is not
     here to read) in any commit that `revs`, full commit ids, reach. '' stands for one whose name is not text.
-    Raises when git cannot answer."""
+    Raises when git cannot answer, and when its answer is not one record for each parent of each commit it listed
+    (one for a commit with none), in that order: it can pass over a commit without a word (T-5982 round 5)."""
     commit_records.require_complete_history(root)
     key = (str(root), *revs)
     if key not in _LINKS_EVER:
-        ids = commit_records.ids(root, *revs)
-        tok = commit_records._git(root, ["diff-tree", "--stdin", "--root", "--no-commit-id", "-m", "-r", "-z", "--raw",
+        listed = commit_records.ids_with_parents(root, *revs)
+        if not listed:
+            return frozenset()
+        # "<id> <parent>": a record even where nothing differs, which `-m` leaves out for a merge
+        asked = [(sha, p) for sha, parents in listed for p in (parents or [""])]
+        tok = commit_records._git(root, ["diff-tree", "--stdin", "--always", "--root", "-r", "-z", "--raw",
                                          "--no-abbrev", "--no-renames", "--no-ext-diff", "--no-textconv",
                                          "--ignore-submodules=none"],
-                                  "".join(f"{i}\n" for i in ids).encode(), warnings=False).split(b"\0")
-        if tok.pop() != b"" or len(tok) % 2:
+                                  "".join(f"{sha} {p}".strip() + "\n" for sha, p in asked).encode(),
+                                  warnings=False).split(b"\0")
+        if tok.pop() != b"":
             raise HistoryUnreadable("the links in the history could not be read")
-        got = set()
-        for meta, name in zip(tok[::2], tok[1::2]):
-            f = meta.split(b" ")
-            if len(f) != 5 or not f[0].startswith(b":"):
-                raise HistoryUnreadable("a change in the history could not be read")
-            if {f[0][1:], f[1]} & {b"120000", b"160000"}:
-                got.add(name)
+        got, i = set(), 0
+        for sha, _ in asked:
+            if tok[i:i + 1] != [sha.encode()]:
+                raise HistoryUnreadable(f"git did not say what commit {sha[:9]} changed")
+            i += 1
+            while i < len(tok) and tok[i].startswith(b":"):
+                f = tok[i].split(b" ")
+                if len(f) != 5 or not all(tok[i + 1:i + 2]):
+                    raise HistoryUnreadable(f"a change of commit {sha[:9]} could not be read")
+                if {f[0][1:], f[1]} & {b"120000", b"160000"}:
+                    got.add(tok[i + 1])
+                i += 2
+        if i != len(tok):
+            raise HistoryUnreadable("git answered about more commits than were asked for")
         prefix = os.fsencode(_prefix(root))
         names = [n[len(prefix):].decode("utf-8", "replace") for n in got if n.startswith(prefix)]
         _LINKS_EVER[key] = frozenset("" if "\ufffd" in n else _folded(n) for n in names)
     return _LINKS_EVER[key]
 
 
-def _names_a_folder_of(text: str, path: str) -> bool:
-    """Whether `text` names a directory that `path` is in, from the top of the project or by the last two names of
-    the nearest one, and not merely something else in that directory."""
-    parts = path.split("/")[:-1]
-    names = {"/".join(parts[:i]) for i in range(1, len(parts) + 1)} | ({"/".join(parts[-2:])} if parts else set())
-    return any(re.search(rf"{re.escape(d)}(?!/?\.?[\w-])", text) for d in names)
+#: What no plain path holds: a character of a pattern, variable or escape, a place in a file (`:12`, `#part`), a
+#: control character.
+_NOT_PLAIN_RE = re.compile(r"[*?\[\]{}$%\\~:#\x00-\x1f\x7f]|\.\.")
+_HELD_AT: dict[tuple[str, str, str], bool] = {}
 
 
-def _may_cite(row: dict | None, path: str, links: frozenset[str]) -> bool:
-    """Whether a line of VERDICTS may cite the report `path` (`AC<n>-<dispatch id>.md`), itself or a directory it
-    is in. When that is not certain, it may: the commit is then work (T-5982 round 4).
+def _held_at(root: Path, sha: str, paths: Iterable[str]) -> bool:
+    """Whether commit `sha` holds each of `paths`, as the project names them, as a regular file or a directory. A
+    path through a link is not held: git does not follow one. Raises when git cannot answer."""
+    paths, key = {*paths}, str(root)
+    ask = {f"{_prefix(root)}{p}": p for p in paths if (key, sha, p) not in _HELD_AT}
+    for some in _batches(ask):
+        rows = _tree_rows(_git_raw(root, "--literal-pathspecs", "ls-tree", "--full-tree", "-z", sha, "--", *some))
+        for f in some:          # asked for `a` and `a/b`, git lists what directory `a` has, not `a`
+            _HELD_AT[key, sha, ask[f]] = rows[f][0] in (*_REGULAR, _DIRECTORY) if f in rows \
+                else any(r.startswith(f"{f}/") for r in rows)
+    return all(_HELD_AT[key, sha, p] for p in paths)
 
-    A line that is no row, or whose evidence is not of the shape the recorder writes, may. That shape is a list of
-    texts in `evidence`, and an object in `evidence_sha256`. Only a missing `evidence_sha256` is let pass: rows
-    older than it have none. A missing `evidence`, and null in either, are not that shape.
 
-    The recorder keeps a path as the reviewer spelled it, and asks where it leads for a green row only. So letter
-    case is ignored, and a text may cite the report when it
-    - is absolute, starts at `~`, or holds `..`, a backslash, or a character of a pattern, variable or escape;
-    - holds the report's name without its `.md` anywhere: in any folder, before a line number, inside a sentence;
-    - names a directory the report is in, whatever follows it but a name in that directory;
-    - holds one of `links` (`_links_ever`) or names a directory one is in: a link can lead to any report."""
+def _texts(value) -> Iterator[str]:
+    """Every text in a parsed JSON value, the names of its fields included."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, (dict, list)):
+        for v in (*value, *value.values()) if isinstance(value, dict) else value:
+            yield from _texts(v)
+
+
+def _may_cite(root: Path, sha: str, row: dict | None, path: str, links: frozenset[str]) -> bool:
+    """Whether a line that commit `sha` added to VERDICTS may cite the report `path` (`AC<n>-<dispatch id>.md`),
+    itself or a directory it is in. When that is not certain, it may: the commit is then work.
+
+    T-5982 round 5: this says what does NOT cite the report, and all else may. The recorder keeps a path as the
+    reviewer spelled it, so a list of the ways to cite one was never complete. A line does not cite it only when
+    - no text anywhere in the row, field names included, holds the report's name without its `.md`;
+    - `evidence` is a list of texts and `evidence_sha256` an object, the shape the recorder writes. Only a missing
+      `evidence_sha256` is let pass: rows older than it have none;
+    - each text of those two is a plain relative path: no blank at either end, no `.` or `..` or empty part, and
+      nothing of _NOT_PLAIN_RE;
+    - it is not a directory the report is in, and not one of `links` (`_links_ever`), below one or above one;
+    - commit `sha` holds it as a regular file or a directory (`_held_at`).
+    Letter case and how an accented letter is stored are ignored, except in the last: there a path is exact.
+    Raises when git cannot answer."""
     if row is None:
         return True
     ev, hashes = row.get("evidence"), row.get("evidence_sha256", {})
@@ -4017,12 +4051,15 @@ def _may_cite(row: dict | None, path: str, links: frozenset[str]) -> bool:
         return True
     want = _folded(path)
     stem = os.path.basename(want).removesuffix(".md")
-    for e in (*ev, *hashes):
-        n = _folded(os.path.normpath(e.strip()))
-        if n == "." or n.startswith(("/", "~")) or ".." in e or re.search(r"[*?\[{$%\\]", e) or stem in n \
-                or _names_a_folder_of(n, want) or any(x in n or _names_a_folder_of(n, x) for x in links):
+    if any(stem in _folded(t) for t in _texts(row)):
+        return True
+    cited = {*ev, *hashes}
+    for e in cited:
+        n = _folded(e)
+        if e != e.strip() or _NOT_PLAIN_RE.search(e) or {"", "."} & {*e.split("/")} or want.startswith(f"{n}/") \
+                or any(not x or f"{n}/".startswith(f"{x}/") or x.startswith(f"{n}/") for x in links):
             return True
-    return False
+    return not _held_at(root, sha, cited)
 
 
 def _names_a_co_author(c: commit_records.Commit, worker: str) -> bool:
@@ -4030,6 +4067,12 @@ def _names_a_co_author(c: commit_records.Commit, worker: str) -> bool:
     producer check counts every such name (`_commit_identities`), so the worker is not its only author then.
     THE ONE PLACE for this condition (T-5982 round 4): narrow it here. Raises when the message is not text."""
     return any(t not in (worker, f"{worker} <{c.author_email}>") for t in _TRAILER_RE.findall(c.message))
+
+
+def _worker_emails(did: str) -> set[str]:
+    """The addresses the framework gives a review worker's commits, all fixed by its dispatch: what `record --commit`
+    sets, what `_commit_rows_once` derives from the worker's name, and the one every reviewer shared before T-3655."""
+    return {f"{who}@aef.local" for who in ("reviewer", f"reviewer+{did}", f"reviewer+{worker_identity(did)}")}
 
 
 def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, changes: list[_Change],
@@ -4042,18 +4085,21 @@ def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, chang
     All of these hold:
 
     - One judge made it. It adds verdict rows, and every one names a signed review dispatch of its task
-      and the worker derived from that dispatch; that worker is the commit's only author and committer, and
-      no trailer names a co-author (`_names_a_co_author`).
+      and the worker derived from that dispatch; that worker is the commit's only author and committer, by
+      name and by one address the framework gives it (`_worker_emails`), and no trailer names a co-author
+      (`_names_a_co_author`).
       That is how `_worker_fault` binds a row to its worker and its commit. The commit's author alone, or
       the row's `worker` alone, is text anyone can write.
     - Each file is that dispatch's report on a criterion of that task, `AC<n>-<dispatch id>.md`, and stays
       a plain file or goes.
     - Either a row added in this commit cites the file, by its exact path, and no row that was recorded
-      before does: none in the ledger this commit started from, and none that HEAD's history added in a
-      commit that does not come after this one (a parallel branch).
-    - Or (ruling "1") the file is now empty or gone, and no row cites it: none in the ledger this commit
-      started from, none it adds, and none that any commit in HEAD's history added, before it, after it or
-      beside it. A row that cites it later makes this commit work again.
+      before does: none that this commit's own history added, whether or not HEAD reaches it and whether or not
+      the row was still there, and none that HEAD's history added in a commit that does not come after this
+      one (a parallel branch).
+    - Or (ruling "1") the file is now empty or gone, and no row cites it: none it adds, and none that any
+      commit in its own history or HEAD's added, before it, after it or beside it. A row that cites it later
+      makes this commit work again.
+    What cites a file is asked of each row in the commit that added it (`_may_cite`).
 
     Whether the file still is what a green row hashed is asked of the row, as always (`_row_fault`).
     Raises when git cannot answer. The registry and HEAD can change, so the answer is not kept."""
@@ -4065,7 +4111,8 @@ def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, chang
         return False
     did, task = str(rows[0]["dispatch_id"]), str(rows[0]["task"])
     worker = worker_identity(did)
-    if {c.author.strip(), c.committer.strip()} != {worker} or any(
+    if {c.author.strip(), c.committer.strip()} != {worker} or c.author_email != c.committer_email \
+            or c.author_email not in _worker_emails(did) or any(
             (r["dispatch_id"], r["task"], r.get("worker")) != (did, task, worker) for r in rows) \
             or _names_a_co_author(c, worker) or any(_provenance_fault(root, task, r) for r in rows):
         return False
@@ -4080,16 +4127,13 @@ def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, chang
     now = _blobs(root, kept)
     head = _head_checked(root)
     links = _links_ever(root, head) | _links_ever(root, c.sha, f"^{head}")
-    if any(now.get(oid) != b"" for oid in kept) or any(_may_cite(r, f, links) for r in rows for f in uncited):
+    if any(now.get(oid) != b"" for oid in kept):
         return False
-    before = b"" if log.old_mode == _ABSENT else _blobs(root, [log.old]).get(log.old)
-    if before is None or any(_may_cite(_parse_bytes(raw), f, links)
-                             for raw in _split_lines(before) if raw.strip() for f in files):
-        return False
-    for v in _versions(root, VERDICTS, head):
-        cited = {f for ln in v.added for f in files if _may_cite(_parse(ln), f, links)}
-        if cited.intersection(uncited) or (cited and v.sha != c.sha and not _is_ancestor(root, c.sha, v.sha)):
-            return False
+    for tip in (head,) if _is_ancestor(root, c.sha, head) else (head, c.sha):
+        for v in _versions(root, VERDICTS, tip):
+            cited = {f for ln in v.added for f in files if _may_cite(root, v.sha, _parse(ln), f, links)}
+            if cited.intersection(uncited) or (cited and v.sha != c.sha and not _is_ancestor(root, c.sha, v.sha)):
+                return False
     return True
 
 

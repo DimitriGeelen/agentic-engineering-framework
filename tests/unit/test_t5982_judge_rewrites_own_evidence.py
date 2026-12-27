@@ -18,13 +18,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import verdict_ledger as vl  # noqa: E402
 import _review_runtime as rt  # noqa: E402
 from _review_runtime import hermetic_review_env  # noqa: E402,F401
-from t3580_judge_cli_test import TASTE, TID, _git, _ident, _mk_task, _produce, repo  # noqa: E402,F401
+import t3580_judge_cli_test as cli  # noqa: E402
+from t3580_judge_cli_test import TASTE, TID, _git, _mk_task, _produce, repo  # noqa: E402,F401
 from t3580_round2_test import _dispatch  # noqa: E402
 from t3580_round3_test import _crit, _head  # noqa: E402
 
 DID = "judge-t-9-r1-284cf7ee0756"
 JUDGE = f"reviewer-{DID}"
 LOGS = {str(p): n for p, n in ((vl.APPLIED, 1), (vl.RECORDED, 3), (vl.REFUSALS, 3), (vl.VERDICTS, 3))}
+
+
+def _ident(name):
+    """The identity `name` commits under; a review worker's has the address its launcher gives it (round 5)."""
+    got = cli._ident(name)
+    if name.startswith("reviewer-"):
+        got |= {f"GIT_{r}_EMAIL": f"reviewer+{name.removeprefix('reviewer-')}@aef.local" for r in ("AUTHOR", "COMMITTER")}
+    return got
 
 
 def _rep(ac, did=DID, task=TID):
@@ -591,20 +600,16 @@ def test_new_content_that_git_no_longer_has_is_not_an_emptied_report(drafts):
 
 
 @pytest.mark.parametrize("which, answer", [
-    ("the-dropped-report", "absent"), ("the-dropped-report", "none"), ("the-ledger-before", "absent"),
-    ("the-ledger-before", "none"), ("everything", "absent")])
+    ("the-dropped-report", "absent"), ("the-dropped-report", "none"), ("everything", "absent")])
 def test_an_answer_without_a_blob_is_work(drafts, monkeypatch, which, answer):
     _older_row(drafts, GOOD)
-    before = _blob(drafts, "HEAD", str(vl.VERDICTS))
     sha = _rewrite_or_drop(drafts, "drop")
     assert _is_record(drafts, sha)
-    lost = {"the-dropped-report": _blob(drafts, sha, _rep(1)), "the-ledger-before": before}.get(which)
+    lost = {"the-dropped-report": _blob(drafts, sha, _rep(1))}.get(which)
     real = vl._blobs
 
     def partial(root, oids):
         got = real(root, oids)
-        if which == "the-ledger-before" and len(oids) > 1:
-            return got                              # `_added_rows`, which reads the ledger too
         gone = [o for o in got if lost in (None, o)]
         return {o: None if o in gone else b for o, b in got.items() if answer == "none" or o not in gone}
     monkeypatch.setattr(vl, "_blobs", partial)
@@ -758,12 +763,16 @@ def test_dropping_a_report_that_a_row_of_the_commit_cites_in_another_spelling_is
 
 
 @WHAT
-@pytest.mark.parametrize("path", [
-    _rep(3), f"{_rep(3)}:12", _rep(1).replace("AC1", "AC11"), f"{vl.REPORT_DIR}/{TID}0",
-    f"{vl.REPORT_DIR}/{TID}-old/x.md",
-    ".context/reviews/runs.jsonl", ".contexts", "docs/reports/first.md#finding"])
-def test_a_plain_citation_of_something_else_does_not_matter(drafts, path, what):
-    """The match is broad, not empty of meaning: the field case itself has rows on other reports."""
+@pytest.mark.parametrize("path, there", [
+    (_rep(3), None), (_rep(1).replace("AC1", "AC11"), ""), (f"{vl.REPORT_DIR}/{TID}0", "/x.md"),
+    (f"{vl.REPORT_DIR}/{TID}-old/x.md", ""), (".context/reviews/runs.jsonl", ""), (".contexts", "/x.md"),
+    ("docs/a name with blanks, and more.md", ""), ("docs/re\u0301sume\u0301.md", "")])
+def test_a_plain_citation_of_something_else_does_not_matter(drafts, path, there, what):
+    """The match is broad, not empty of meaning: the field case itself has rows on other reports. Since round 5
+    the file or directory has to be there (`there`: what is made below `path`)."""
+    if there is not None:
+        _put(drafts, f"{path}{there}", "")
+        _commit(drafts, "another file", "Operator", path)
     _older_row(drafts, {"evidence": [path], "evidence_sha256": {}})
     assert _is_record(drafts, _rewrite_or_drop(drafts, what)) and not _is_work(drafts)
 
@@ -785,6 +794,10 @@ ALIASES = {
     "folder": ("reports", FOLDER, "reports"),
     "below-a-folder": ("reports", vl.REPORT_DIR, f"reports/{TID}"),
     "accented": ("reports/re\u0301sume\u0301.md", _rep(1), "reports/r\u00e9sum\u00e9.md"),
+    "blank-after-at-the-top": ("current.md ", _rep(1), "current.md "),         # round 5, these four
+    "blank-before-at-the-top": (" current.md", _rep(1), " current.md"),
+    "blank-after-cited-without": ("current.md ", _rep(1), "current.md"),
+    "blank-after-a-folder": ("reports ", FOLDER, "reports /"),
     "name-that-is-no-text": ("reports/\udcff.md", _rep(1), "reports/?.md".replace("?", "\ufffd")),
 }
 ALIASED = pytest.mark.parametrize("link, to, cites", ALIASES.values(), ids=ALIASES)
@@ -870,7 +883,9 @@ def test_a_link_made_by_a_merge_counts(drafts, how):
 def test_a_link_that_no_row_cites_does_not_matter(drafts, how):
     """Every project of this framework has one: .context/handovers/LATEST.md."""
     _link(drafts, ".context/handovers/LATEST.md", "notes.md")
-    _commit(drafts, "a link", "Operator", ".context/handovers/LATEST.md")
+    _put(drafts, ".context/handovers/S-2026.md", "a handover\n")
+    _git(drafts, "add", "--", ".context/handovers/S-2026.md")
+    _commit(drafts, "a link", "Operator", ".context/handovers")
     _amber(drafts, 3, "notes.md", ".context/handovers/S-2026.md")
     _commit(drafts, f"{TID}: verdict", JUDGE)
     assert _is_record(drafts, _change(drafts, how)) and not _is_work(drafts)
@@ -967,3 +982,198 @@ def test_known_limit_a_deleted_report_may_be_added_again_by_anyone(drafts):
     again = _commit(drafts, f"{TID}: reports", "Builder Two")
     assert _is_record(drafts, first) and _is_record(drafts, again)
     assert not _is_work(drafts) and not _is_work(drafts, "Builder Two")
+
+
+# ── round 5: what the third review found ─────────────────────────────────────
+
+NOT_THERE = {
+    "shortened-id": "AC1-judge-t-9-r1-284cf7ee", "part-of-the-folder": "reviews/evidence", "words": "AC1 report of this judge",
+    "missing-file": "docs/gone.md", "below-a-file": "notes.md/x", "other-letter-case": "Notes.md", "here": "./notes.md",
+    "empty": "", "the-top": ".", "slash-after": "docs/", "line": "notes.md:1", "anchor": "notes.md#x",
+    "blank-after": "notes.md ", "line-end-after": "notes.md\n", "bracket": "notes.md]", "tab-inside": "a\tb",
+}
+
+
+@WHAT
+@pytest.mark.parametrize("path", NOT_THERE.values(), ids=NOT_THERE)
+def test_a_text_that_is_not_the_plain_path_of_something_there_may_cite_it(drafts, path, what):
+    """The inversion: only the plain path of a file or directory in the row's own commit cites something else."""
+    _put(drafts, "docs/x.md", "")
+    _commit(drafts, "a folder", "Operator", "docs")
+    _older_row(drafts, {"evidence": ["notes.md", path], "evidence_sha256": {}})
+    assert not _is_record(drafts, _rewrite_or_drop(drafts, what)) and _is_work(drafts)
+
+
+@WHAT
+@pytest.mark.parametrize("there, record", [("when-cited", True), ("only-later", False)])
+def test_what_a_row_cites_is_looked_up_in_the_commit_that_added_it(drafts, there, record, what):
+    if there == "when-cited":
+        _put(drafts, "docs/x.md", "x\n")
+        _commit(drafts, "a file", "Operator", "docs")
+    _older_row(drafts, {"evidence": ["docs/x.md"], "evidence_sha256": {}})
+    if there == "when-cited":
+        _git(drafts, "rm", "-q", "docs/x.md")
+        _git(drafts, "commit", "-q", "-m", "gone", env=_ident("Operator"))
+    else:
+        _put(drafts, "docs/x.md", "x\n")
+        _commit(drafts, "a file", "Operator", "docs")
+    assert _is_record(drafts, _rewrite_or_drop(drafts, what)) is record
+
+
+def test_a_directory_and_a_file_in_it_are_both_looked_up(drafts):
+    """Asked for both at once, git lists what the directory has and not the directory."""
+    _put(drafts, "docs/x.md", "x\n")
+    _put(drafts, "docs/y.md", "y\n")
+    sha = _commit(drafts, "files", "Operator", "docs")
+    assert vl._held_at(drafts, sha, ["docs", "docs/x.md"]) and not vl._held_at(drafts, sha, ["docs", "docs/z.md"])
+
+
+ELSEWHERE = {
+    "nested": {"structured": {"votes": [{"finding": f"see {_rep(1)}:3"}]}},
+    "field-name": {"structured": {"files": {f"ac1-{DID}".upper(): "read"}}},
+    "guidance": {"guidance": f"AC1-{DID} is not enough"},
+}
+
+
+@WHAT
+@pytest.mark.parametrize("more", ELSEWHERE.values(), ids=ELSEWHERE)
+def test_a_row_that_names_the_report_outside_its_evidence_may_cite_it(drafts, more, what):
+    _older_row(drafts, {**GOOD, **more})
+    assert not _is_record(drafts, _rewrite_or_drop(drafts, what)) and _is_work(drafts)
+
+
+@CHANGES
+def test_a_row_withdrawn_before_the_judges_commit_on_an_unreached_branch_cites_it(drafts, how):
+    """A cites the report, B removes the register, C is the judge's commit. HEAD reaches none of them, and
+    neither its history nor the register C started from has the row of A."""
+    _git(drafts, "checkout", "-q", "-b", "side")
+    _verdict(drafts, 1, None)
+    _commit(drafts, f"{TID}: verdict", JUDGE)
+    (drafts / vl.VERDICTS).unlink()
+    _commit(drafts, "withdraw", "Operator")
+    if how == "rewritten":                      # by hand: the recorder refuses such a ledger
+        _hand_row(drafts, 1, "final\n")
+    else:
+        _drop(drafts, 1, how)
+        _hand_row(drafts, 2, "final\n")
+    sha = _commit(drafts, f"{TID}: verdict", JUDGE)
+    _git(drafts, "checkout", "-q", "-")
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+@CHANGES
+def test_the_judges_commit_on_an_unreached_branch_is_still_a_record(drafts, how):
+    _git(drafts, "checkout", "-q", "-b", "side")
+    sha = _change(drafts, how)
+    _git(drafts, "checkout", "-q", "-")
+    assert _is_record(drafts, sha) and not _is_work(drafts)
+
+
+# the address of the judge's commit
+
+ADDRESSES = [f"reviewer+{DID}@aef.local", f"reviewer+{JUDGE}@aef.local", "reviewer@aef.local"]
+
+
+@pytest.mark.parametrize("email", ADDRESSES)
+def test_each_address_the_framework_gives_a_worker_is_the_judges(drafts, email):
+    """The last is that of ring20's commit, from before T-3655."""
+    sha = _ring20(drafts, who={**_ident(JUDGE), "GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_EMAIL": email})
+    assert _is_record(drafts, sha) and not _is_work(drafts)
+
+
+@pytest.mark.parametrize("email", ["builder@example.invalid", "reviewer+judge-t-9-r1-0000aaaa1111@aef.local",
+                                   ADDRESSES[2], ADDRESSES[0].upper()])
+@pytest.mark.parametrize("roles", [("AUTHOR",), ("COMMITTER",), ("AUTHOR", "COMMITTER")], ids="-".join)
+def test_another_address_in_either_role_is_work(drafts, roles, email):
+    sha = _ring20(drafts, who={**_ident(JUDGE), **{f"GIT_{r}_EMAIL": email for r in roles}})
+    allowed = email in ADDRESSES and len(roles) == 2
+    assert _is_record(drafts, sha) is allowed and _is_work(drafts) is not allowed
+
+
+def test_the_addresses_are_those_the_recorder_commits_with(drafts):
+    """Both ways the framework commits a worker's row, asked of the commits they make."""
+    seen = set()
+    for ac, email in ((1, ""), (2, f"reviewer+{DID}@aef.local")):       # the second as `record --commit` calls it
+        _verdict(drafts, ac, "final\n")
+        sha, err = vl._commit_rows_once(drafts, [str(vl.VERDICTS), _rep(ac)], JUDGE, f"{TID}: verdict", email)
+        assert sha and not err, err
+        c = next(x for x in vl._every_commit(drafts) if x.sha == vl._head_checked(drafts))
+        assert c.author_email == c.committer_email
+        seen.add(c.author_email)
+    assert seen == set(ADDRESSES[:2]) <= vl._worker_emails(DID)
+
+
+# an answer about the links that is not whole
+
+@pytest.fixture
+def linked(drafts):
+    _link(drafts, "current.md", _rep(1))
+    return drafts, _commit(drafts, "a link", "Operator", "current.md")
+
+
+def _record_of(out, sha):
+    """The record of `sha` in what `diff-tree -z` said."""
+    i = out.index(sha.encode() + b"\0")
+    ends = [j for x in out.split(b"\0") if len(x) == 40 and x != sha.encode()
+            for j in [out.find(x + b"\0", i)] if j > i]
+    return out[i:min(ends, default=len(out))]
+
+
+@pytest.mark.parametrize("how", ["one-left-out", "one-left-out-twice-another", "cut", "one-too-many", "nothing"])
+def test_an_answer_about_links_that_is_not_one_record_for_each_commit_is_none(linked, monkeypatch, how):
+    root, sha = linked
+    head = _head(root)
+    assert vl._links_ever(root, head) == {"current.md"}
+    vl._LINKS_EVER.clear()
+    real = vl.commit_records._git
+
+    def partial(at, args, *a, **k):
+        out = real(at, args, *a, **k)
+        if args[0] != "diff-tree":
+            return out
+        rec = _record_of(out, sha)
+        assert b":000000 120000" in rec
+        rest = out.replace(rec, b"")
+        return {"one-left-out": rest, "one-left-out-twice-another": rest + rest[:rest.index(b"\0") + 1],
+                "cut": out[:-1], "one-too-many": out + rec, "nothing": b""}[how]
+    monkeypatch.setattr(vl.commit_records, "_git", partial)
+    with pytest.raises(vl.HistoryUnreadable):
+        vl._links_ever(root, head)
+
+
+def test_a_commit_that_git_no_longer_has_is_not_passed_over(linked):
+    """`diff-tree --stdin` passes over an id it does not have: no word, exit 0. `rev-list` of git 2.43 refuses
+    to list one that only the commit graph still has, so with that git this held before round 5 too."""
+    cp = subprocess.run(["git", "diff-tree", "--stdin", "--root", "-r", "--raw"], cwd=linked[0], text=True,
+                        input="1" * 40 + "\n", capture_output=True)
+    assert (cp.returncode, cp.stdout, cp.stderr) == (0, "", "")
+    root, sha = linked
+    _verdict(root, 2, "final\n")
+    _commit(root, f"{TID}: verdict", JUDGE)
+    _git(root, "commit-graph", "write", "--reachable")
+    (root / ".git" / "objects" / sha[:2] / sha[2:]).unlink()
+    with pytest.raises((vl.HistoryUnreadable, *vl.RUN_ERRORS)):
+        vl._links_ever(root, _head(root))
+
+
+def test_a_merge_that_took_all_of_one_side_has_a_record_for_each_parent(linked):
+    root, _ = linked
+    _git(root, "checkout", "-q", "-b", "side")
+    _put(root, "side.md", "side\n")
+    _commit(root, "side", "Operator", "side.md")
+    _git(root, "checkout", "-q", "-")
+    _put(root, "main.md", "main\n")
+    _commit(root, "main", "Operator", "main.md")
+    _git(root, "merge", "-q", "-m", "merge side", "-s", "ours", "side", env=_ident("Operator"))
+    assert vl._links_ever(root, _head(root)) == {"current.md"}
+
+
+def test_no_commits_to_ask_about_asks_git_for_no_changes(linked, monkeypatch):
+    root, _ = linked
+    head, real = _head(root), vl.commit_records._git
+
+    def only_ids(at, args, *a, **k):
+        assert args[0] != "diff-tree"
+        return real(at, args, *a, **k)
+    monkeypatch.setattr(vl.commit_records, "_git", only_ids)
+    assert vl._links_ever(root, head, f"^{head}") == frozenset()
