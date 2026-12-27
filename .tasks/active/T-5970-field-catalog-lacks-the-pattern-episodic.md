@@ -1,13 +1,20 @@
 ---
 id: T-5970
-name: "Field catalog lacks the Pattern, Episodic and ResearchReport objects our maps name, so designer 0.56 warns W-XML-IO-TYPE-UNKNOWN six times"
+name: "Field catalog lacks the Pattern, Episodic and ResearchReport objects our maps
+  name, so designer 0.56 warns W-XML-IO-TYPE-UNKNOWN six times"
 description: >
-  Found by the T-5911 re-pin (docs/reports/T-5911-designer-0560-be2-repin.md): with designer 0.56.0-be.2, aef-inception-flow, aef-inception-lifecycle and aef-task-lifecycle carry six W-XML-IO-TYPE-UNKNOWN warnings: typeRefs Pattern, Episodic and ResearchReport are not objects of policy/aef-field-catalog.json. Add them to tools/field_catalog.py (with their fields from the code that writes patterns, episodic summaries and research reports), regenerate, and confirm the maps validate with no warnings; update the census pin if needed.
+  Found by the T-5911 re-pin (docs/reports/T-5911-designer-0560-be2-repin.md): with
+  designer 0.56.0-be.2, aef-inception-flow, aef-inception-lifecycle and aef-task-lifecycle
+  carry six W-XML-IO-TYPE-UNKNOWN warnings: typeRefs Pattern, Episodic and ResearchReport
+  are not objects of policy/aef-field-catalog.json. Add them to tools/field_catalog.py
+  (with their fields from the code that writes patterns, episodic summaries and research
+  reports), regenerate, and confirm the maps validate with no warnings; update the
+  census pin if needed.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: claude-code
-horizon: next
+horizon: now
 tags: []
 components: []
 related_tasks: []
@@ -38,8 +45,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T00:08:52Z
-last_update: 2026-12-27T00:08:52Z
-date_finished: null
+last_update: 2026-12-27T00:15:00Z
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +57,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T00:14:42Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 1
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=2 (body:lightly-promoted); F-AUTONOMY=0 (no-signal);
+      F3=0 (no-signal); F1=1 (body/components:context-fabric-incidental); F2=0 
+      (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5970: Field catalog lacks the Pattern, Episodic and ResearchReport objects our maps name, so designer 0.56 warns W-XML-IO-TYPE-UNKNOWN six times
@@ -69,9 +94,9 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `tools/field_catalog.py` declares Pattern (the patterns register), Episodic (the episodic summary written at task completion) and ResearchReport (an inception's docs/reports artefact), each with owners in the code that writes it and its fields; `python3 tools/field_catalog.py generate` and `check` pass
+- [x] `tools/field_catalog.py` declares Pattern (the patterns register), Episodic (the episodic summary written at task completion) and ResearchReport (an inception's docs/reports artefact), each with owners in the code that writes it and its fields; `python3 tools/field_catalog.py generate` and `check` pass
 - [ ] Every map's latest version validates with 0 errors and 0 warnings under the 0.56.0-be.2 validator with `--field-catalog policy/aef-field-catalog.json`
-- [ ] Catalog tests (`tests/unit/test_t5913_field_catalog.py`), `python3 lib/designer_store.py check .context/designer/projects`, invariants and vendor check green
+- [x] Catalog tests (`tests/unit/test_t5913_field_catalog.py`), `python3 lib/designer_store.py check .context/designer/projects`, invariants and vendor check green
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -258,6 +283,14 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+python3 tools/field_catalog.py check
+# The three maps that name the new objects: no finding of any kind.
+python3 vendor/designer/validate-workflow-0.56.0-be.2.py --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-inception-flow/v4.bpmn > /tmp/.t5970-a 2>&1 && grep -q "no findings" /tmp/.t5970-a
+python3 vendor/designer/validate-workflow-0.56.0-be.2.py --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-inception-lifecycle/v4.bpmn > /tmp/.t5970-b 2>&1 && grep -q "no findings" /tmp/.t5970-b
+python3 vendor/designer/validate-workflow-0.56.0-be.2.py --field-catalog policy/aef-field-catalog.json .context/designer/projects/aef-task-lifecycle/v7.bpmn > /tmp/.t5970-c 2>&1 && grep -q "no findings" /tmp/.t5970-c
+python3 -m pytest -q tests/unit/test_t5913_field_catalog.py
+python3 lib/designer_store.py check .context/designer/projects
+bin/fw vendor self --check --task T-5970
 
 ## RCA
 
@@ -339,6 +372,18 @@ date_finished: null
      - **Rejected:** [alternatives and why not]
 -->
 
+### 2026-12-27 — where ResearchReport's fields come from
+- **Chose:** point each field at the code that requires or reads it (commit hook, reviewer scan, inception page).
+- **Why:** an agent writes the report by hand; no code writes it, so there is no writer to name as owner.
+- **Rejected:** `policy/prompts/artefact-template.md` as owner: it describes value-driver session reports, not inception reports.
+
+### 2026-12-27 — criterion 2 left open
+- **Chose:** not ticked. All six catalog warnings are gone and no map has any io finding, but 13 of 18 latest versions
+  keep findings that have nothing to do with the catalog (gateways without conditions, lanes, positions), and
+  `draft-inception-readiness` v2 has one error (`E-INCEPTION-NOT-SOVEREIGN`). They were there before this task.
+- **Why:** clearing them means editing maps, which is outside this task.
+- **Rejected:** ticking it on the catalog warnings alone; the wording says every map, 0 errors and 0 warnings.
+
 ## Decision
 
 <!-- Filled at completion of inception tasks via:
@@ -355,3 +400,7 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5970-field-catalog-lacks-the-pattern-episodic.md
 - **Context:** Initial task creation
+
+### 2026-12-27T00:14:40Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
+- **Change:** horizon: next → now (auto-sync)
