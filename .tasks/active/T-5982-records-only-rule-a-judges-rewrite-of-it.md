@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T13:27:48Z
-last_update: 2026-12-27T17:59:49Z
+last_update: 2026-12-27T18:21:03Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -448,16 +448,27 @@ Operator rule for all of it: when it is not certain whether a row cites a report
 - **2, a field named twice (claude-code 2):** `_parse_exact` refuses such a line anywhere in the object, also when both values are equal. An earlier or later line like that may cite; in the judge's own commit it makes the commit work.
 - **3, directories (claude-code 3):** **Chose:** a cited directory never counts as something else; `_held_at` accepts regular files only. **Why:** any directory could have held an ignored link to the report when it was read, so asking only about those above the report's folder is not enough. **Measured cost: none here.** No text of our 3,783 names a directory.
 - **4, test gaps (claude-code 4):** the odd texts are now also asked as names in `evidence_sha256` alone; the withdrawn register is tested with the register's own check taken out of the way, so only the citation can refuse; a plain citation of another file is accepted in a project below the top of its repository. The code already held for these, except a directory as a name in the hashes.
-- **What it costs (measured on our own ledger, 463 rows, asked about a report no row names, on the row's own task):** 8 rows might cite it under round 5; 307 do now, so **299 more**. Of these, 259 are rows in the verdict/1 format, which quote their evidence locations in `structured` and `check`; the other 40 name a path in their guidance. No row has a field named twice. `verdict_ledger.py audit` stays at 463 rows, 0 failures. **In effect the exception no longer applies on a task ledger with verdict/1 rows recorded before the judge's commit, whatever task they are on.** For a dropped report, a row recorded at any later time ends it too. ring20's 14734e388 is from before that format, but verdict/1 rows recorded since will block its emptied AC1. The command below tells.
+- **What it costs (measured on our own ledger, 463 rows, asked about a report no row names, on the row's own task):** 8 rows might cite it under round 5; 307 do now, so **299 more**. Of these, 259 are rows in the verdict/1 format, which quote their evidence locations in `structured` and `check`; the other 40 name a path in their guidance. No row has a field named twice. `verdict_ledger.py audit` stays at 463 rows, 0 failures. **In effect the exception no longer applies on a task ledger with verdict/1 rows recorded before the judge's commit, whatever task they are on.** For a dropped report, a row recorded at any later time ends it too. ring20's 14734e388 is from before that format, but verdict/1 rows recorded since will block its emptied AC1. (Round 7 narrows this: see there.)
 - **Limit:** prose that names no path ("the report on the first criterion", "the folder of this task") is not seen, nor is a directory named by one plain word that is no link's folder.
 
-### 2026-12-27 — round 6: the command a field project runs
-Read-only (it runs git and prints), needs Python 3.8 and git, and nothing of this version. Run it in the project's folder; the commit is the first argument. It covers the rows before the commit, and also those beside and after it, which matter for a report that none of the commit's own rows cites. `0 citation(s)` means no row blocks the exception under the round 6 rule. It does not check the rule's other conditions (author, address, signed dispatch, trailers): the audit with this version does. It was compared with `_may_cite` on all 463 rows of our ledger (the same 300 rows for one made-up report) and on four small projects, ring20's shape among them. One difference: a link whose name is not text is not treated as able to match everything.
+### 2026-12-27 — round 7: outside the evidence, a path as such says nothing
+- **Cause:** a verdict/1 row writes the paths it looked at into many fields (`location`, `image`, `crop`, `criterion.evidence`), often with ` region 0,0,10,10` after them. Round 6 took any text with a folder above the report in it, `.context` included, as a citation. So nearly every such row matched every report, and one later vote on any task ended operator ruling "1" for the field case.
+- **Chose:** a text outside `evidence` and `evidence_sha256` may cite the report only when, letter case ignored, it holds
+  (a) the report's name, with or without `.md`;
+  (b) the report's own task folder, unless the text is just the location of another file: a plain path the row's commit holds, with at most a word like `image:` before it and up to three places (`:12`, `#part`, ` region ...`, ` (...)`) after it;
+  (c) a folder above that as a whole path, one that does not go on to a name in it;
+  (d) the last name of a link, or a word that goes into a folder of the report and has a pattern, variable, escape or `..` in it.
+  A path to another task's folder is never a citation. The evidence fields and all else of round 6 are as they were.
+- **Read a little more strictly than asked, where the request left it open:** a folder in (c) may be spelled from further up (`/srv/project/.context/reviews`) and end in `/`, `:3` or the full stop of a sentence; a folder that a link is in counts like one above the report (3 of our rows); what stands around the path in (b) is itself asked for a citation; "another file" is a regular file only, because round 6 found that a directory can hold an ignored link; a pattern in another task's folder does count when a link is or was in that folder, or when it holds `..`.
+- **What it costs (463 rows, a report no row names):** 32 rows might cite it, on the row's own task and on another alike (round 5: 8; round 6: 307). 8 are the rows of round 5, whose evidence is not in git. The other 24 name `.context` or a folder below it as a whole, or have a pattern such as `.context/visual/T-4475/config@{1024,1440}.png` in their guidance. Audit: 463 rows, 0 failures.
+- **Limits, pinned by `test_known_limit_what_is_not_seen_outside_the_evidence`:** round 6 saw these outside the evidence and round 7 does not: a folder by its last names only (`evidence/T-9`), and a pattern or variable that does not begin with a folder of the report (`*/evidence/T-9`, `$REVIEWS/x`, `AC*.md`, `AC?-<dispatch id>`). To count them as well would add about 7 rows for the last names and none for a pattern around the dispatch id.
+
+### 2026-12-27 — round 7: the command a field project runs
+Read-only (it runs git and prints), needs Python 3.9 and git, and nothing of this version. Run it in the project's folder; the commit is the first argument. It covers the rows before the commit, and also those beside and after it; a row after it matters only for a report that none of the commit's own rows cites. `0 citation(s)` means no row blocks the exception under the round 7 rule. It does not check the rule's other conditions (author, address, signed dispatch, trailers): the audit with this version does. It gave the same answer as `_may_cite` for all 463 rows of our ledger, each asked about four reports (1,852 answers, no difference), and the same as the rule on nine small projects of ring20's shape. One difference: a link whose name is not text is not treated as able to match everything.
 
 ```
 python3 - 14734e388 <<'PY'
 import functools, json, re, subprocess, sys, unicodedata
-from urllib.parse import unquote
 V = ".context/reviews/verdicts.jsonl"
 def git(*a):
     r = subprocess.run(["git", "--literal-pathspecs", *a], capture_output=True)
@@ -486,14 +497,25 @@ reports = [p[len(top):] for s, p in zip(raw[::2], raw[1::2]) if s != "A" and p.s
 print("reports it rewrote, emptied or deleted:", *reports, sep="\n  ")
 links = {fold(m[1][len(top):]) for m in re.finditer(r":(?:1[26]0000 \d{6}|\d{6} 1[26]0000) [0-9a-f]+ [0-9a-f]+ [A-Z]\d*\0([^\0]+)\0",
          git("log", "-m", "--root", "--format=", "--raw", "-r", "-z", "--no-renames", "--no-abbrev", "HEAD", judged)) if m[1].startswith(top)}
+def slash(t): return re.sub(r"[/\\]+(?:\.[/\\]+)*", "/", fold(t))
+def above(p): d = p.split("/")[:-1]; return ["/".join(d[:i]) for i in range(len(d), 0, -1)]
+def any_of(names): return "(?:" + "|".join(map(re.escape, sorted(names, key=len, reverse=True))) + ")"
+EDGE, OPEN = r"""\s"'`\u2018\u2019\u201c\u201d\u00ab\u00bb,;()<>\[\]{}|=""", r"(?:[*?\[\]{}$%~]|\.\.)"
+PLACE = re.compile(r"([A-Za-z][\w-]*:\s+)?(.*?)((?::[0-9]+(?:[-,][0-9]+)*|#[^\s#]*|\s+region\s+[0-9]+(?:\s*,\s*[0-9]+)*|\s*\([^()]*\)){0,3})", re.S)
+@functools.lru_cache(None)
+def leading(*dirs):
+    own, up, ln = dirs[0], dirs[1:], [slash(x) for x in links]; start = rf"(?:^|(?<=[{EDGE}*:/]))"
+    linked = [f for x in ln for f in above(x) if above(f)[:1] == [up[0]]]; last = {x.rsplit("/", 1)[-1].strip() for x in ln}
+    task = re.escape(up[0]) + "/" + (f"(?!{any_of(linked)}/)" if linked else "") + r"t-[0-9]+/(?!\S*\.\.)"
+    return re.compile("|".join([rf"{re.escape(own)}(?![\w-])",
+        rf"{start}{any_of({*up, *(f for x in ln for f in above(x))} - {''})}/?(?=[.!?*]*(?:$|[{EDGE}])|[:#])",
+        *([any_of(last)] if last else []), rf"{start}(?!{task}){any_of(dirs)}(?=/|{OPEN})\S*?{OPEN}"]))
 def why(sha, line, rep):
     try: row = json.loads(line, object_pairs_hook=once)
     except (ValueError, RecursionError) as e: return f"cannot be read as one row ({e})"
     ev, hs = (row.get("evidence"), row.get("evidence_sha256", {})) if isinstance(row, dict) else (0, 0)
     if not isinstance(ev, list) or not isinstance(hs, dict) or not all(isinstance(e, str) for e in ev): return "evidence fields of another shape"
-    want = fold(rep); stem = want.rsplit("/", 1)[-1].removesuffix(".md"); did = stem.partition("-")[2]
-    dirs = want.split("/")[:-1]
-    names = {dirs[0], *map("/".join, zip(dirs, dirs[1:]))} | {x.rsplit("/", 1)[-1].strip() for x in links} | {x.split("/", 1)[0].strip() + "/" for x in links if "/" in x}
+    want = fold(rep); stem = want.rsplit("/", 1)[-1].removesuffix(".md"); leads = leading(*above(slash(rep)))
     def other_file(e):
         n = fold(e)
         if e != e.strip() or re.search(r"[*?\[\]{}$%\\~:#\x00-\x1f\x7f]|\.\.", e) or {"", "."} & {*e.split("/")} or want.startswith(n + "/"): return False
@@ -502,20 +524,23 @@ def why(sha, line, rep):
     for e in {*ev, *hs}:
         if stem in fold(e) or not other_file(e): return f"evidence {e!r} is the report, or no file of commit {sha[:9]}"
     for t in texts(row):
-        n = re.sub(r"[/\\]+(?:\.[/\\]+)*", "/", fold(t))
-        hit = stem in n or any(x in n + "/" for x in names) or any(re.search(r"[*?\[\]{}$%~]|\.\.", w) and ("/" in w or ".md" in w or did in w or unquote(w) != w) for w in n.split())
-        if hit and t not in {*ev, *hs} and (stem in n or not other_file(t)): return f"text {t[:90]!r} may name it"
+        if stem in fold(t): return f"text {t[:90]!r} holds the report's name"
+        if t in {*ev, *hs} or not leads.search(slash(t)): continue
+        m = PLACE.fullmatch(t)
+        if any(leads.search(slash(x or "")) for x in (m[1], m[3])) or not other_file(m[2]):
+            at = max(0, leads.search(slash(t)).start() - 30); return f"text {t[at:at + 90]!r} may name it"
 found, own = 0, set()
 for rec in git("rev-list", "--full-history", "--topo-order", "--reverse", "--parents", "HEAD", judged, "--", top + V).splitlines():
     sha, *_ = rec.split(); old = {x for p in git("rev-parse", sha + "^@").split() for x in lines(p)}
-    when = "ITS OWN ROW" if sha == judged else "before it" if not subprocess.run(["git", "merge-base", "--is-ancestor", sha, judged]).returncode else "after or beside it"
+    def leads_on(a, b): return not subprocess.run(["git", "merge-base", "--is-ancestor", a, b]).returncode
+    when = "ITS OWN ROW" if sha == judged else "before it" if leads_on(sha, judged) else "after it" if leads_on(judged, sha) else "beside it"
     new = [x for x in lines(sha) if x not in old]
     if sha == judged: own = {rep for rep in reports if any(f'"{rep}"' in x for x in new)}   # what its own rows cite
     for line in new:
-        for rep in [x for x in reports if sha != judged or x not in own]:
+        for rep in [x for x in reports if when in ("before it", "beside it") or x not in own]:
             w = why(sha, line, rep)
             if w: found += 1; m = re.search(r'"id": ?"([^"]+)"', line); print(f"{when}: {m[1] if m else line[:40]} -> {rep.rsplit('/', 1)[-1]}: {w}")
-print(f"{found} citation(s) that may block it. A report its own rows cite is blocked by a line 'before it' or beside it, one they do not cite by any line.")
+print(f"{found} citation(s) that block it")
 PY
 ```
 
