@@ -2,9 +2,11 @@
 id: T-6010
 name: "v1.8.16 full-suite comparison: be.124 (a4351d2fb) vs v1.8.15"
 description: >
-  Release gate (T-4146): the full unit suite at the release candidate compared with the base release, every test failing only on the tip attributed to the release diff or shown flaky/environmental. Method as T-4246 (docs/reports/T-4246-full-suite-comparison.md).
+  Release gate (T-4146): the full unit suite at the release candidate compared with
+  the base release, every test failing only on the tip attributed to the release diff
+  or shown flaky/environmental. Method as T-4246 (docs/reports/T-4246-full-suite-comparison.md).
 
-status: captured
+status: started-work
 workflow_type: test
 owner: agent
 horizon: now
@@ -38,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T20:27:25Z
-last_update: 2026-12-27T20:27:25Z
-date_finished: null
+last_update: '2026-12-27T20:28:03Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +52,24 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T20:28:03Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 1
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 2
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=1 (body:fix-without-learning); D2=0 (no-signal); D3=0 
+      (no-signal); D4=0 (no-signal); F-RECALL=2 (body:lightly-promoted); 
+      F-AUTONOMY=0 (no-signal); F3=0 (no-signal); F1=0 (no-signal); F2=0 
+      (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-6010: v1.8.16 full-suite comparison: be.124 (a4351d2fb) vs v1.8.15
@@ -69,9 +89,9 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Both suites run to completion, as in T-4246: fresh clones of a4351d2fb and 0230eeb9e under `.context/scratch/v1816/{tip,base}`, `agents/audit/unit-suite.sh` in each with its own report directory and lock; reports kept under `.context/scratch/v1816/reports/`
-- [ ] Report written: side-by-side table (files, tests, failed, skipped, timeouts, wall time per leg), failing-on-both list, control-only list, and a tip-only table with an attribution for every entry; every tip-only failure rerun alone at least once, with the result recorded
-- [ ] Every tip-only failure attributed to the release diff has its own task filed (one bug, one task), named in the table; none is fixed in this task
+- [x] Both suites run to completion, as in T-4246: fresh clones of a4351d2fb and 0230eeb9e under `.context/scratch/v1816/{tip,base}`, `agents/audit/unit-suite.sh` in each with its own report directory and lock; reports kept under `.context/scratch/v1816/reports/`
+- [x] Report written: side-by-side table (files, tests, failed, skipped, timeouts, wall time per leg), failing-on-both list, control-only list, and a tip-only table with an attribution for every entry; every tip-only failure rerun alone at least once, with the result recorded
+- [x] Every tip-only failure attributed to the release diff has its own task filed (one bug, one task), named in the table; none is fixed in this task
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -258,6 +278,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+grep -q "a4351d2fb" docs/reports/T-6010-full-suite-comparison.md && grep -q "0230eeb9e" docs/reports/T-6010-full-suite-comparison.md
+grep -q "^## Failing on tip only" docs/reports/T-6010-full-suite-comparison.md
+test "$(grep -oE 'T-601[3-8]' docs/reports/T-6010-full-suite-comparison.md | sort -u | wc -l)" -eq 6
 
 ## RCA
 
@@ -355,3 +378,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-6010-v1816-full-suite-comparison-be124-a4351d.md
 - **Context:** Initial task creation
+
+### 2026-12-27T20:28:01Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work
