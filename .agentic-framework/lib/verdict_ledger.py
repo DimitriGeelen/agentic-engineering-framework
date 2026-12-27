@@ -4008,42 +4008,91 @@ _HELD_AT: dict[tuple[str, str, str], bool] = {}
 
 
 def _held_at(root: Path, sha: str, paths: Iterable[str]) -> bool:
-    """Whether commit `sha` holds each of `paths`, as the project names them, as a regular file or a directory. A
-    path through a link is not held: git does not follow one. Raises when git cannot answer."""
+    """Whether commit `sha` holds each of `paths`, as the project names them, as a regular file. Not so a directory:
+    it can have held more than git was told of when it was read, a link to a report too (T-5982 round 6). A path
+    through a link is not held: git does not follow one. Raises when git cannot answer."""
     paths, key = {*paths}, str(root)
     ask = {f"{_prefix(root)}{p}": p for p in paths if (key, sha, p) not in _HELD_AT}
     for some in _batches(ask):
         rows = _tree_rows(_git_raw(root, "--literal-pathspecs", "ls-tree", "--full-tree", "-z", sha, "--", *some))
-        for f in some:          # asked for `a` and `a/b`, git lists what directory `a` has, not `a`
-            _HELD_AT[key, sha, ask[f]] = rows[f][0] in (*_REGULAR, _DIRECTORY) if f in rows \
-                else any(r.startswith(f"{f}/") for r in rows)
+        for f in some:
+            _HELD_AT[key, sha, ask[f]] = f in rows and rows[f][0] in _REGULAR
     return all(_HELD_AT[key, sha, p] for p in paths)
 
 
-def _texts(value) -> Iterator[str]:
-    """Every text in a parsed JSON value, the names of its fields included."""
+def _parse_exact(line: str) -> dict | None:
+    """The row in `line`, or None when it is none or names a field twice anywhere: `json.loads` keeps the last value
+    and says nothing of the others, so such a line can hold a citation no reader sees (T-5982 round 6)."""
+    def once(pairs: list[tuple[str, object]]) -> dict:
+        if len({k for k, _ in pairs}) != len(pairs):
+            raise ValueError("a field is named twice")
+        return dict(pairs)
+    return _parse(line, once)
+
+
+def _texts(value, field: str = "") -> Iterator[tuple[str, str]]:
+    """(the row's own field it is under, the text) for every text in a parsed row, names of fields included. A
+    name of a field of the row itself is under none ('')."""
     if isinstance(value, str):
-        yield value
-    elif isinstance(value, (dict, list)):
-        for v in (*value, *value.values()) if isinstance(value, dict) else value:
-            yield from _texts(v)
+        yield field, value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield field, k
+            yield from _texts(v, field or k)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _texts(v, field)
+
+
+#: The fields of a row that are not searched for a citation, each only while its value has the form the recorder
+#: gives it: an id, a time, a digest or a word of a fixed list, none of which can name a path. All others are
+#: searched: a caller, a reviewer or a task wrote them, or (`check`, `judgement`) they repeat such text.
+_NO_CITATION = {k: re.compile(v) for k, v in {
+    "id": r"V-[0-9]{8}-[0-9a-f]{8}", "ts": r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z",
+    "task": r"T-[0-9]+", "ac_digest": r"[0-9a-f]{12}", "revision": r"[0-9a-f]{40}|[0-9a-f]{64}",
+    "evidence_sha256": r"[0-9a-f]{64}", "outcome": "|".join(OUTCOMES), "verdict": "|".join(_STATE.values())}.items()}
+_SLASHES_RE = re.compile(r"[/\\]+(?:\.[/\\]+)*")
+#: A word with a character of a pattern, a variable, an escape or a way up, which can then name any path.
+_OPEN_RE = re.compile(r"[*?\[\]{}$%~]|\.\.")
+
+
+def _one_slash(text: str) -> str:
+    """`text`, `_folded`, with every separator between two names (`//`, `/./`, a backslash) as one `/`."""
+    return _SLASHES_RE.sub("/", _folded(text))
+
+
+@functools.lru_cache(maxsize=256)
+def _names_leading_to(path: str, links: frozenset[str]) -> tuple[str, ...]:
+    """What a text holds, as `_one_slash` gives it and with a `/` after it, when it names a folder of the report
+    `path`, a link or a folder of one: the top folder and each two names in a row of the report's folders, the last
+    name of each link, and the top folder of each link. Every longer spelling of these holds one of them."""
+    parts = _one_slash(path).split("/")[:-1]
+    names = [_one_slash(x) for x in links]
+    return (parts[0], *map("/".join, zip(parts, parts[1:])),
+            *sorted({x.rsplit("/", 1)[-1].strip() for x in names}
+                    | {f"{x.split('/', 1)[0].strip()}/" for x in names if "/" in x}))
 
 
 def _may_cite(root: Path, sha: str, row: dict | None, path: str, links: frozenset[str]) -> bool:
     """Whether a line that commit `sha` added to VERDICTS may cite the report `path` (`AC<n>-<dispatch id>.md`),
-    itself or a directory it is in. When that is not certain, it may: the commit is then work.
+    itself or a directory it is in. `row` is `_parse_exact` of the line. When it is not certain, it may: the commit
+    is then work.
 
-    T-5982 round 5: this says what does NOT cite the report, and all else may. The recorder keeps a path as the
-    reviewer spelled it, so a list of the ways to cite one was never complete. A line does not cite it only when
+    T-5982 round 5: for the evidence, this says what does NOT cite the report, and all else may. The recorder keeps
+    a path as the reviewer spelled it, so a list of the ways to cite one was never complete. A line does not cite
+    it only when
     - no text anywhere in the row, field names included, holds the report's name without its `.md`;
     - `evidence` is a list of texts and `evidence_sha256` an object, the shape the recorder writes. Only a missing
       `evidence_sha256` is let pass: rows older than it have none;
-    - each text of those two is a plain relative path: no blank at either end, no `.` or `..` or empty part, and
-      nothing of _NOT_PLAIN_RE;
-    - it is not a directory the report is in, and not one of `links` (`_links_ever`), below one or above one;
-    - commit `sha` holds it as a regular file or a directory (`_held_at`).
-    Letter case and how an accented letter is stored are ignored, except in the last: there a path is exact.
-    Raises when git cannot answer."""
+    - each text of those two names something else: it is a plain relative path (no blank at either end, no `.` or
+      `..` or empty part, nothing of _NOT_PLAIN_RE), not a directory the report is in, not one of `links`
+      (`_links_ever`), below one or above one, and commit `sha` holds it as a regular file (`_held_at`);
+    - every other text (round 6; _NO_CITATION has the few left out) names something else in that same way, or does
+      not hold a name that leads to the report (`_names_leading_to`), nor a word of _OPEN_RE that has a `/`, an
+      `.md`, the dispatch id or a `%` escape.
+    Letter case and how an accented letter is stored are ignored, except in `_held_at`: there a path is exact.
+    Raises when git cannot answer.
+    Limit: prose that names no path ("the report on the first criterion", "the folder of this task") is not seen."""
     if row is None:
         return True
     ev, hashes = row.get("evidence"), row.get("evidence_sha256", {})
@@ -4051,15 +4100,30 @@ def _may_cite(root: Path, sha: str, row: dict | None, path: str, links: frozense
         return True
     want = _folded(path)
     stem = os.path.basename(want).removesuffix(".md")
-    if any(stem in _folded(t) for t in _texts(row)):
-        return True
-    cited = {*ev, *hashes}
-    for e in cited:
+    did = stem.partition("-")[2]
+
+    def elsewhere(e: str) -> bool:
         n = _folded(e)
-        if e != e.strip() or _NOT_PLAIN_RE.search(e) or {"", "."} & {*e.split("/")} or want.startswith(f"{n}/") \
-                or any(not x or f"{n}/".startswith(f"{x}/") or x.startswith(f"{n}/") for x in links):
+        return not (e != e.strip() or _NOT_PLAIN_RE.search(e) or {"", "."} & {*e.split("/")}
+                    or want.startswith(f"{n}/")
+                    or any(not x or f"{n}/".startswith(f"{x}/") or x.startswith(f"{n}/") for x in links))
+
+    held = {*ev, *hashes}
+    if not all(map(elsewhere, held)):
+        return True
+    for field, t in _texts(row):
+        if stem in _folded(t):
             return True
-    return not _held_at(root, sha, cited)
+        if t in held or field in _NO_CITATION and _NO_CITATION[field].fullmatch(t):
+            continue
+        n = _one_slash(t)
+        if any(x in f"{n}/" for x in _names_leading_to(path, links)) or any(
+                _OPEN_RE.search(w) and ("/" in w or ".md" in w or did in w or re.search("%[0-9a-f]{2}", w))
+                for w in n.split()):
+            if not elsewhere(t):
+                return True
+            held.add(t)
+    return not _held_at(root, sha, held)
 
 
 def _names_a_co_author(c: commit_records.Commit, worker: str) -> bool:
@@ -4106,7 +4170,7 @@ def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, chang
     log = next((x for x in changes if x.path == str(VERDICTS)), None)
     added = _added_rows(root, [log])[0] if log else None
     *lines, rest = _split_lines(added or b"")
-    rows = [r for r in map(_parse_bytes, lines) if r is not None]
+    rows = [r for ln in lines if (r := _parse_exact(ln.decode("utf-8"))) is not None]
     if rest or not rows or len(rows) != len(lines) or not all(map(_is_verdict, rows)):
         return False
     did, task = str(rows[0]["dispatch_id"]), str(rows[0]["task"])
@@ -4131,7 +4195,7 @@ def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, chang
         return False
     for tip in (head,) if _is_ancestor(root, c.sha, head) else (head, c.sha):
         for v in _versions(root, VERDICTS, tip):
-            cited = {f for ln in v.added for f in files if _may_cite(root, v.sha, _parse(ln), f, links)}
+            cited = {f for ln in v.added for f in files if _may_cite(root, v.sha, _parse_exact(ln), f, links)}
             if cited.intersection(uncited) or (cited and v.sha != c.sha and not _is_ancestor(root, c.sha, v.sha)):
                 return False
     return True
@@ -4826,9 +4890,9 @@ def load_ledger(root: Path) -> Ledger:
     return led
 
 
-def _parse(line: str) -> dict | None:
+def _parse(line: str, pairs_hook=None) -> dict | None:
     try:
-        obj = json.loads(line)
+        obj = json.loads(line, object_pairs_hook=pairs_hook)
     except (ValueError, RecursionError):        # nested too deep to read
         return None
     return obj if isinstance(obj, dict) else None

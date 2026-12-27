@@ -764,14 +764,14 @@ def test_dropping_a_report_that_a_row_of_the_commit_cites_in_another_spelling_is
 
 @WHAT
 @pytest.mark.parametrize("path, there", [
-    (_rep(3), None), (_rep(1).replace("AC1", "AC11"), ""), (f"{vl.REPORT_DIR}/{TID}0", "/x.md"),
-    (f"{vl.REPORT_DIR}/{TID}-old/x.md", ""), (".context/reviews/runs.jsonl", ""), (".contexts", "/x.md"),
+    (_rep(3), None), (_rep(1).replace("AC1", "AC11"), ""), (f"{vl.REPORT_DIR}/{TID}0/x.md", ""),
+    (f"{vl.REPORT_DIR}/{TID}-old/x.md", ""), (".context/reviews/runs.jsonl", ""), (".contexts/x.md", ""),
     ("docs/a name with blanks, and more.md", ""), ("docs/re\u0301sume\u0301.md", "")])
 def test_a_plain_citation_of_something_else_does_not_matter(drafts, path, there, what):
     """The match is broad, not empty of meaning: the field case itself has rows on other reports. Since round 5
-    the file or directory has to be there (`there`: what is made below `path`)."""
+    the file has to be there (`there`: its content; None when it is there already)."""
     if there is not None:
-        _put(drafts, f"{path}{there}", "")
+        _put(drafts, path, there)
         _commit(drafts, "another file", "Operator", path)
     _older_row(drafts, {"evidence": [path], "evidence_sha256": {}})
     assert _is_record(drafts, _rewrite_or_drop(drafts, what)) and not _is_work(drafts)
@@ -989,7 +989,7 @@ def test_known_limit_a_deleted_report_may_be_added_again_by_anyone(drafts):
 NOT_THERE = {
     "shortened-id": "AC1-judge-t-9-r1-284cf7ee", "part-of-the-folder": "reviews/evidence", "words": "AC1 report of this judge",
     "missing-file": "docs/gone.md", "below-a-file": "notes.md/x", "other-letter-case": "Notes.md", "here": "./notes.md",
-    "empty": "", "the-top": ".", "slash-after": "docs/", "line": "notes.md:1", "anchor": "notes.md#x",
+    "empty": "", "the-top": ".", "slash-after": "docs/", "directory": "docs", "line": "notes.md:1", "anchor": "notes.md#x",
     "blank-after": "notes.md ", "line-end-after": "notes.md\n", "bracket": "notes.md]", "tab-inside": "a\tb",
 }
 
@@ -997,7 +997,7 @@ NOT_THERE = {
 @WHAT
 @pytest.mark.parametrize("path", NOT_THERE.values(), ids=NOT_THERE)
 def test_a_text_that_is_not_the_plain_path_of_something_there_may_cite_it(drafts, path, what):
-    """The inversion: only the plain path of a file or directory in the row's own commit cites something else."""
+    """The inversion: only the plain path of a file in the row's own commit cites something else."""
     _put(drafts, "docs/x.md", "")
     _commit(drafts, "a folder", "Operator", "docs")
     _older_row(drafts, {"evidence": ["notes.md", path], "evidence_sha256": {}})
@@ -1020,12 +1020,13 @@ def test_what_a_row_cites_is_looked_up_in_the_commit_that_added_it(drafts, there
     assert _is_record(drafts, _rewrite_or_drop(drafts, what)) is record
 
 
-def test_a_directory_and_a_file_in_it_are_both_looked_up(drafts):
-    """Asked for both at once, git lists what the directory has and not the directory."""
+def test_a_directory_is_not_held_beside_a_file_in_it_or_alone(drafts):
+    """Round 6. Asked for both at once, git lists what the directory has and not the directory."""
     _put(drafts, "docs/x.md", "x\n")
     _put(drafts, "docs/y.md", "y\n")
     sha = _commit(drafts, "files", "Operator", "docs")
-    assert vl._held_at(drafts, sha, ["docs", "docs/x.md"]) and not vl._held_at(drafts, sha, ["docs", "docs/z.md"])
+    assert vl._held_at(drafts, sha, ["docs/y.md", "docs/x.md"])
+    assert not any(vl._held_at(drafts, sha, p) for p in (["docs"], ["docs", "docs/x.md"], ["docs/x.md", "docs/z.md"]))
 
 
 ELSEWHERE = {
@@ -1177,3 +1178,208 @@ def test_no_commits_to_ask_about_asks_git_for_no_changes(linked, monkeypatch):
         return real(at, args, *a, **k)
     monkeypatch.setattr(vl.commit_records, "_git", only_ids)
     assert vl._links_ever(root, head, f"^{head}") == frozenset()
+
+
+# ── round 6: what the fourth review found ────────────────────────────────────
+
+def _later_line(root, line):
+    """A line added to the ledger after the judge's commit, by a sweep."""
+    with (root / vl.VERDICTS).open("a") as fh:
+        fh.write(line + "\n")
+    return _commit(root, "sweep", "Operator")
+
+
+#: Ways to name a folder of the report, or a link to it, that hold no report's name. The link is reports/current.md.
+NAMED = {
+    "the-folder": FOLDER, "the-folder-and-slash": f"{FOLDER}/", "all-reports": vl.REPORT_DIR,
+    "reviews-folder": ".context/reviews", "top-folder": ".context", "in-a-sentence": f"I read all of {FOLDER}, twice.",
+    "letter-case": f"see {FOLDER.upper()}", "absolute": f"/srv/project/{FOLDER}/", "another-report": f"{_rep(7)}:3",
+    "last-names": f"the folder evidence/{TID}", "two-in-the-middle": "under reviews/evidence somewhere",
+    "two-slashes": f"evidence//{TID}", "dot-part": f"evidence/./{TID}", "backslash": f"evidence\\{TID}",
+    "pattern-in-the-folder": f"evid*/{TID}", "pattern-for-the-task": "evidence/T-?", "braces": "reviews/{evidence,x}",
+    "variable": "$REVIEWS/first", "percent-escape": f"evidence%2F{TID}", "up-and-down": "docs/../first",
+    "pattern-for-the-report": f"AC?-{DID}", "pattern-for-any-report": "AC*.md",
+    "link": "reports/current.md", "link-and-line": "see reports/current.md:12", "link-by-its-name": "read Current.md",
+    "folder-of-the-link": "see reports/", "folder-of-the-link-alone": "reports",
+}
+#: Where in the row it is named: no evidence field.
+PLACES = {
+    "guidance": lambda t: {"guidance": t},
+    "nested": lambda t: {"structured": {"criterion": {"notes": [{"finding": t}]}}},
+    "nested-field-name": lambda t: {"structured": {"files": {t: "read"}}},
+    "a-field-of-the-row": lambda t: {t: 1},
+    "a-field-that-is-not-searched": lambda t: {"ts": t},
+}
+NAMING = pytest.mark.parametrize("text", NAMED.values(), ids=NAMED)
+PLACED = pytest.mark.parametrize("place", PLACES.values(), ids=PLACES)
+
+
+def _with_link(root):
+    _link(root, "reports/current.md", _rep(1))
+    _commit(root, "a link", "Operator", "reports/current.md")
+    return root
+
+
+@CHANGES
+@NAMING
+def test_an_earlier_row_that_names_a_folder_or_link_in_its_guidance_may_cite_the_report(drafts, text, how):
+    _older_row(_with_link(drafts), {**GOOD, "guidance": text})
+    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
+
+
+@NAMING
+@PLACED
+def test_what_names_it_counts_wherever_it_is_in_the_row(drafts, text, place):
+    sha = _head(_with_link(drafts))
+    links = vl._links_ever(drafts, sha)
+    assert not vl._may_cite(drafts, sha, {**GOOD, "guidance": "look again"}, _rep(1), links)
+    assert vl._may_cite(drafts, sha, {**GOOD, **place(text)}, _rep(1), links)
+
+
+@DROPS
+@PLACED
+@pytest.mark.parametrize("text", [NAMED[k] for k in ("the-folder", "link", "link-and-line")],
+                         ids=["the-folder", "link", "link-and-line"])
+def test_a_later_row_that_names_it_outside_its_evidence_may_cite_the_dropped_report(drafts, text, place, how):
+    sha = _change(_with_link(drafts), how)
+    assert _is_record(drafts, sha)
+    _later_line(drafts, json.dumps({**GOOD, **place(text)}))
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+@CHANGES
+def test_an_earlier_row_that_names_it_in_nested_text_may_cite_the_report(drafts, how):
+    _older_row(_with_link(drafts), {**GOOD, **PLACES["nested"](f"as {FOLDER} shows")})
+    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
+
+
+@CHANGES
+@pytest.mark.parametrize("more", [
+    {"guidance": "The summary (first part) is 100% clear; see docs/plan.md:3 and [2]. Why not AC2?"},
+    {"structured": {"location": [".context/reviews/runs.jsonl", _rep(3)]}},
+    {"id": "V-20260101-00000001", "ts": "2026-01-01T00:00:00Z", "task": TID, "dispatch_id": DID, "worker": JUDGE},
+], ids=["prose", "plain-paths-of-files-there", "ids"])
+def test_other_text_in_an_earlier_row_does_not_matter(drafts, more, how):
+    """The bound: a text that is the plain path of another file there is let pass, as in the evidence."""
+    _put(drafts, ".context/reviews/runs.jsonl", "")
+    _commit(_with_link(drafts), "a file", "Operator")
+    _older_row(drafts, {**GOOD, **more})
+    assert _is_record(drafts, _change(drafts, how)) and not _is_work(drafts)
+
+
+def test_a_plain_path_outside_the_evidence_must_be_there_too(drafts):
+    sha = _head(drafts)
+    row = {**GOOD, "structured": {"location": ".context/reviews/gone.jsonl"}}
+    assert vl._may_cite(drafts, sha, row, _rep(1), frozenset())
+
+
+@pytest.mark.parametrize("field", sorted(vl._NO_CITATION))
+def test_a_field_that_is_not_searched_is_let_pass_only_in_its_own_form(drafts, field):
+    """A link may have any name, one that is part of an id included."""
+    form = {"id": "V-20260101-00000001", "ts": "2026-01-01T00:00:00Z", "task": TID, "ac_digest": "0" * 12,
+            "revision": "0" * 40, "outcome": "green", "verdict": "green",
+            "evidence_sha256": {"notes.md": "0" * 64}}[field]
+    links, sha = frozenset({"0", "green", "9"}), _head(drafts)
+    assert not vl._may_cite(drafts, sha, {"evidence": ["notes.md"], field: form}, _rep(1), links)
+    for bad in (f"{form} ", f"x{form}") if isinstance(form, str) else ({"notes.md": "0"},):
+        assert vl._may_cite(drafts, sha, {"evidence": ["notes.md"], field: bad}, _rep(1), links)
+
+
+TWICE = {
+    "evidence": f'{{"evidence": ["{_rep(1)}"], "evidence": ["notes.md"]}}',
+    "nested": f'{{"evidence": ["notes.md"], "structured": {{"x": "{_rep(1)}", "x": "y"}}}}',
+    "in-a-list": f'{{"evidence": ["notes.md"], "x": [[{{"y": "{FOLDER}", "\\u0079": 1}}]]}}',
+    "same-value": '{"evidence": ["notes.md"], "ac": 1, "ac": 1}',
+}
+
+
+@CHANGES
+@pytest.mark.parametrize("line", TWICE.values(), ids=TWICE)
+def test_an_earlier_line_that_names_a_field_twice_may_cite_it(drafts, line, how):
+    assert vl._parse(line) is not None and vl._parse_exact(line) is None
+    _put(drafts, str(vl.VERDICTS), line + "\n")
+    _commit(drafts, "sweep", "Operator")
+    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
+
+
+@DROPS
+def test_a_later_line_that_names_a_field_twice_may_cite_the_dropped_report(drafts, how):
+    sha = _change(drafts, how)
+    assert _is_record(drafts, sha)
+    _later_line(drafts, TWICE["evidence"])
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+def test_a_line_of_the_commit_itself_that_names_a_field_twice_is_work(drafts):
+    _verdict(drafts, 1, "final\n")
+    f = drafts / vl.VERDICTS
+    f.write_text(f.read_text().replace("{", '{"evidence":["x"],', 1))
+    assert vl._is_verdict(json.loads(f.read_text()))
+    assert not _is_record(drafts, _commit(drafts, f"{TID}: verdict", JUDGE)) and _is_work(drafts)
+
+
+@CHANGES
+def test_an_ignored_link_in_a_directory_that_a_row_cites_may_be_the_report(drafts, how):
+    """Git holds the directory for one file in it, and says nothing of the link the reviewer read there."""
+    _put(drafts, "docs/x.md", "x\n")
+    _put(drafts, ".gitignore", "docs/current.md\n")
+    _commit(drafts, "docs", "Operator", "docs", ".gitignore")
+    (drafts / "docs/current.md").symlink_to(Path("..", _rep(1)))
+    _older_row(drafts, {"evidence": ["docs"], "evidence_sha256": {}})
+    assert not vl._links_ever(drafts, _head(drafts))
+    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
+
+
+@WHAT
+@pytest.mark.parametrize("path", [*NOT_THERE.values(), *SPELLINGS.values()], ids=[*NOT_THERE, *SPELLINGS])
+def test_a_text_that_is_only_a_name_in_the_hashes_is_asked_the_same(drafts, path, what):
+    _put(drafts, "docs/x.md", "")
+    _commit(drafts, "a folder", "Operator", "docs")
+    _older_row(drafts, {"evidence": ["notes.md"], "evidence_sha256": {"notes.md": "0" * 64, path: "0" * 64}})
+    assert not _is_record(drafts, _rewrite_or_drop(drafts, what)) and _is_work(drafts)
+
+
+@CHANGES
+def test_a_withdrawn_register_on_an_unreached_branch_is_work_by_its_citation_too(drafts, monkeypatch, how):
+    """The case of `test_a_row_withdrawn_before_the_judges_commit_...` with the register's own check (Rewritten)
+    taken out of the way, so that only the citation in the row of A can say it."""
+    _git(drafts, "checkout", "-q", "-b", "side")
+    _verdict(drafts, 1, None)
+    cites = _commit(drafts, f"{TID}: verdict", JUDGE)
+    row = vl._parse_exact((drafts / vl.VERDICTS).read_text())
+    assert vl._may_cite(drafts, cites, row, _rep(1), frozenset())
+    assert not vl._may_cite(drafts, cites, row, _rep(2), frozenset())
+    (drafts / vl.VERDICTS).unlink()
+    _commit(drafts, "withdraw", "Operator")
+    _hand_row(drafts, 1, "final\n") if how == "rewritten" else (_drop(drafts, 1, how), _hand_row(drafts, 2, "final\n"))
+    sha = _commit(drafts, f"{TID}: verdict", JUDGE)
+    _git(drafts, "checkout", "-q", "-")
+    c = next(x for x in vl._every_commit(drafts) if x.sha == sha)
+    with pytest.raises(vl.Rewritten):
+        list(vl._versions(drafts, vl.VERDICTS, sha))
+    real = vl._versions
+
+    def one_row(root, rel, tip):            # what the walk says of A, and nothing of B
+        return iter([v for v in _until(real(root, rel, tip)) if v.sha == cites])
+    monkeypatch.setattr(vl, "_versions", one_row)
+    changes = vl._changes(drafts, sha)
+    mine = [x for x in changes if x.path == _rep(1)]
+    assert mine and vl._judge_rewrites_its_own_evidence(drafts, c, changes, mine) is False
+    monkeypatch.setattr(vl, "_may_cite", lambda *a: False)
+    assert vl._judge_rewrites_its_own_evidence(drafts, c, changes, mine) is True
+
+
+def _until(versions):
+    try:
+        yield from versions
+    except vl.Rewritten:
+        return
+
+
+@pytest.mark.parametrize("path, record", [("notes.md", True), ("docs/x.md", True), ("a/project/notes.md", False)])
+def test_a_plain_citation_of_something_else_in_a_project_below_the_top(below, path, record):
+    """Paths are the project's, not the repository's: the other way round, every citation would refuse."""
+    _put(below, "docs/x.md", "x\n")
+    _commit(below, "a file", "Operator", "docs")
+    _older_row(below, {"evidence": [path], "evidence_sha256": {}, "structured": {"location": [path]}})
+    assert _is_record(below, _below_commit(below)) is record and _is_work(below) is not record
