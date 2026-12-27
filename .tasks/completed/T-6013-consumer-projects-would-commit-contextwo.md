@@ -7,12 +7,12 @@ description: >
   commits it by accident. Tip-only failure in the v1.8.16 suite comparison (T-6010):
   t4689_working_ignore_rail.bats, rail is clean on the framework tree.
 
-status: started-work
+status: work-completed
 workflow_type: build
 owner: agent
-horizon: now
+horizon: null
 tags: [bug, test, v1.8.16]
-components: []
+components: [lib/working-gitignore.sh]
 related_tasks: [T-6010, T-3541]
 origin: {kind: "agent"}
 # write_set:                      # T-3512: optional — globs (relative to PROJECT_ROOT)
@@ -42,8 +42,8 @@ origin: {kind: "agent"}
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T22:22:12Z
-last_update: '2026-12-27T22:45:28Z'
-date_finished:
+last_update: 2026-12-27T22:51:57Z
+date_finished: 2026-12-27T22:51:57Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -398,3 +398,16 @@ bin/fw vendor self --check --task T-6013
 ### 2026-12-27T22:40:21Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
 - **Change:** horizon: next → now (auto-sync)
+
+### 2026-12-27T22:51:57Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-7b443f5a
+- **Timestamp:** 2026-12-27T22:52:44Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
