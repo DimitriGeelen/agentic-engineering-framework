@@ -1,0 +1,179 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5982: Records-only rule: a judge's rewrite of its own evidence files, in the commit that records the verdicts citing them, is a review record, not work
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T20:04:58Z
+# ============================================================================
+
+task_id: T-5982
+task_name: "Records-only rule: a judge's rewrite of its own evidence files, in the commit that records the verdicts citing them, is a review record, not work"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-27T13:27:48Z
+completed: 2026-12-27T19:48:07Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T14:28:09+01:00
+last_commit: 2026-12-27T20:48:01+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — operator ruling: narrow the records-only rule for a judge's own evidence rewrite (ring20 T-764). a judge's rewrite of its own evidence reports, in the commit that records the first verdicts citing them, is a review record, not work. criteria 1-3 met; the two-vendor review is still open. operator ruling 1 — a judge may also empty or delete its own never-cited report (ring20's AC1). a judge may also empty or delete its own report that no verdict row in any commit cites. round 3, fixes for the two-vendor review: the run-end identity's stricter rule comes first; malformed or respelled citations and incomplete git answers are work. round 4, fixes for the confirmation review: suffixed, patterned and linked citations cite the report; no malformed row crashes the rule; a co-author's trailer is work. round 5, fixes for the third review: only the plain path of something the row's own commit holds is a citation of something else; one record for each commit asked about links; the judge's address and its unreached history are checked. round 6, fixes for the fourth review: a citation counts wherever it is in the row, a field named twice hides none, and a directory is never something else. round 7, narrows the free-text rule: outside the evidence a path as such says nothing, only the report, its folder, a whole folder above it, a link or an open pattern does. round 8, one blunt rule for text outside the evidence (operator ruling, option 1): the report's name or task id, the evidence folder, a link's name, or a word with a slash and a pattern may cite it. round 9, the own-id exception holds only at the exact field and for the row's own task; look-alike dashes, zero-width characters and written-out escapes no longer hide a name. review round 7 SAFE from both seats; review criterion met; LOWs filed as T-6009
+
+# Key outcomes
+outcomes:
+  - '`_records_only` admits a commit whose evidence changes are rewrites, emptyings or deletions of files named for the commit''s own judge worker id (taken from the commit author or the rows'' recorded worker, whichever the ledger already trusts for producer checks), only when the same commit adds the verdict rows that cite them; the decision point is one function with a docstring naming this task and the operator ruling'
+  - 'Still work: another worker''s evidence file; an own-file rewrite with no verdict row in the commit; an own-file rewrite after an EARLIER commit''s verdict cited that file; any non-records path; a merge'
+  - 'Tests reproduce ring20''s 14734e388 shape (passes) and each "still work" case (fails); they fail on the code before the fix where the case is new; all T-5879, T-5892, T-5904 and T-5972 tests stay green; our ledger audit 0 failures; vendored copy in sync'
+  - 'Operator ruling "1" (see Decisions): in the same kind of commit, the judge may also empty or delete its own report (`AC<n>-<its dispatch id>.md`) that no verdict row in any commit (earlier, later, or on a parallel branch) cites; emptied or deleted only, never new content. Tests: ring20''s full 14734e388 shape (AC1 emptied and uncited; AC2, AC3 rewritten and cited; AC4 added; three rows) passes; an uncited own report given new content is work; an uncited own report emptied by a commit that adds no verdict row is work; a report emptied that a LATER row cites is work'
+  - 'Two-vendor isolated review (codex + claude-code) of the change finds no unresolved HIGH or MEDIUM issue; bundle and findings under `.context/private/security/T-5982/`'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  - description: 'round 6, fixes for the fourth review: a citation counts wherever it is in the row, a field named twice hides none, and a directory is never something else'
+    source: git-mined
+  - description: 'round 5, fixes for the third review: only the plain path of something the row''s own commit holds is a citation of something else; one record for each commit asked about links; the judge''s address and its unreached history are checked'
+    source: git-mined
+  - description: 'round 4, fixes for the confirmation review: suffixed, patterned and linked citations cite the report; no malformed row crashes the rule; a co-author''s trailer is work'
+    source: git-mined
+  - description: 'round 3, fixes for the two-vendor review: the run-end identity''s stricter rule comes first; malformed or respelled citations and incomplete git answers are work'
+    source: git-mined
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-27 — who the judge of a commit is'
+    chose: 'the commit''s only author and committer must equal the worker of every verdict row it adds, and that worker must follow from a signed review dispatch for the row''s task.'
+    rationale: 'this is how `_worker_fault` already binds a row to its worker and commit. The author name and the row''s `worker` are each text anyone can write; the signed dispatch is not.'
+    alternatives_rejected: ['the author alone, or the row alone. A clone without the signing key treats such a commit as work; every row fails there for lack of a verifiable dispatch anyway.']
+  - decision: '2026-12-27 — which file names count'
+    chose: 'exactly `AC<n>-<dispatch id>.md` in the folder of the row''s task.'
+    rationale: 'with a free stem (`<stem>-<dispatch id>.<ext>`, as screenshots had before the image store) one dispatch id can be the tail of another''s file name.'
+  - decision: '2026-12-27 — what "earlier" means'
+    chose: 'a verdict row cites the file earlier when it is in the ledger the commit started from, or was added in HEAD''s history by a commit that does not come after this one. A row that cites a directory holding the file counts, and so does a line that cannot be read.'
+    rationale: 'the first part covers commits on refs that HEAD does not reach. The second covers a parallel branch.'
+  - decision: '2026-12-27 — the content hash is not part of this rule'
+    chose: 'the rule asks that a row of the commit cites the file, not that the row''s hash matches the new bytes.'
+    rationale: 'a deletion has no bytes to match, and `_row_fault` already refuses a green row whose evidence is not what it hashed. A non-green row can only keep a criterion open.'
+  - decision: '2026-12-27 — open: ring20''s emptied report'
+  - decision: '2026-12-27 — what "no row cites it" means (ruling "1")'
+    chose: 'no row the commit started from, adds itself, or that any commit in HEAD''s history added, before, after or beside it. A row that cites a directory holding the file, and a line that cannot be read, count as citing it.'
+    rationale: 'the answer is worked out again on every read, so a row recorded later that cites the dropped report makes the commit work from then on.'
+  - decision: '2026-12-27 — round 3: the findings of the two-vendor review of round 2'
+  - decision: '2026-12-27 — round 4: the findings of the confirmation review'
+  - decision: '2026-12-27 — round 5: the findings of the third review'
+  - decision: '2026-12-27 — known limits after round 5'
+  - decision: '2026-12-27 — round 6: the findings of the fourth review'
+  - decision: '2026-12-27 — round 7: outside the evidence, a path as such says nothing'
+    chose: 'a text outside `evidence` and `evidence_sha256` may cite the report only when, letter case ignored, it holds (a) the report''s name, with or without `.md`; (b) the report''s own task folder, unless the text is just the location of another file: a plain path the row''s commit holds, with at most a word like `image:` before it and up to three places (`:12`, `#part`, ` region ...`, ` (...)`) after it; (c) a folder above that as a whole path, one that does not go on to a name in it; (d) the last name of a link, or a word that goes into a folder of the report and has a pattern, variable, escape or `..` in it. A path to another task''s folder is never a citation. The evidence fields and all else of round 6 are as they were. - **Read a little more strictly than asked, where the request left it open:** a folder in (c) may be spelled from further up (`/srv/project/.context/reviews`) and end in `/`, `:3` or the full stop of a sentence; a folder that a link is in counts like one above the report (3 of our rows); what stands around the path in (b) is itself asked for a citation; "another file" is a regular file only, because round 6 found that a directory can hold an ignored link; a pattern in another task''s folder does count when a link is or was in that folder, or when it holds `..`. - **What it costs (463 rows, a report no row names):** 32 rows might cite it, on the row''s own task and on another alike (round 5: 8; round 6: 307). 8 are the rows of round 5, whose evidence is not in git. The other 24 name `.context` or a folder below it as a whole, or have a pattern such as `.context/visual/T-4475/config@{1024,1440}.png` in their guidance. Audit: 463 rows, 0 failures. - **Limits, pinned by `test_known_limit_what_is_not_seen_outside_the_evidence`:** round 6 saw these outside the evidence and round 7 does not: a folder by its last names only (`evidence/T-9`), and a pattern or variable that does not begin with a folder of the report (`*/evidence/T-9`, `$REVIEWS/x`, `AC*.md`, `AC?-<dispatch id>`). To count them as well would add about 7 rows for the last names and none for a pattern around the dispatch id.'
+  - decision: '2026-12-27 — round 8: one blunt rule for text outside the evidence'
+    rationale: 'each of the reviews of rounds 4 to 7 found one more spelling or punctuation mark that the rule for free text did not know. The last were an em dash right after a folder, a pattern to a link in another task''s folder, and a link whose name ends like a location. - **Chose (`_mentions`, which replaces `_leads_to`, `_LOCATION_RE` and points (a) to (d) of round 7):** letter case and the way separators are written do not matter, and a text outside `evidence` and `evidence_sha256` may cite the report when ANY of these holds: 1. it has the report''s name in it, with or without `.md`; 2. it has the report''s task id in it: no letter or digit (a-z, 0-9) before it, no digit after it; 3. it has `.context/reviews/evidence` in it, not followed at once by the folder of another task; 4. it has the last name of a link in it (of any link in the history); 5. a word in it has a `/` and one of `* ? [ ] { } $ % ~`, or a `/` and `..`. Nothing else is asked about what stands around a name. The evidence fields, `_NO_CITATION`, fields named twice and all other conditions are as they were. A text that repeats a text of the evidence word for word is still not asked again, since it was asked there. - **One exception to 2, not in the request (`_OWN_IDS`):** `dispatch_id`, `worker`, `reviewer`, `run_id` and the judge and judged of `judgement` hold the row''s own ids, and each has the task id in it (`judge-t-764-r1-...`). Under rule 2 to the letter all 463 of our rows would cite every report of their task, ring20''s own three rows included, so its emptied AC1 would be cited and ruling "1" could never apply. Rule 2 is therefore not asked of these fields while the value has exactly the form the framework writes; the other four rules are. Any other value there, or an id anywhere else, is asked rule 2. - **What it costs (463 rows, a report no row names):** on the row''s own task **354** rows might cite it, on another task **143** (round 5: 8; round 6: 307; round 7: 32, both on either task). Audit: 463 rows, 0 failures. - Own task: all 262 rows in the verdict/1 format, which write their task into `structured.header.task` and `check.seat_record`, and 92 of the 201 older ones. - Another task: 110 have a word that meets 5 (mostly quoted code such as `"$tmpdir/run"`, and `../tmp/review-evidence/...`), 35 name the image store `.context/reviews/evidence/blobs/`, which meets 3 (some meet both), and 8 are the rows of round 5. - **What that means:** a judge whose own rows are verdict/1 can no longer drop an uncited report of its task, because those rows name the task. ring20''s 14734e388 is from before that format, so its own rows pass, but any row that meets one of the five, on any task, blocks its emptied AC1 when recorded at any time, and the two rewritten reports when recorded before or beside the commit. About a third of our rows would do so. **The command below has to be run there before we say their rows pass.** - **Limits, pinned by `test_known_limit_what_is_not_seen_outside_the_evidence`:** a text with none of the five in it is not seen: prose ("the folder of this task"), a folder above `.context/reviews/evidence`, a folder a link is in, `reviews/evidence` alone, and a pattern or variable in a word without a `/` (`AC*.md`).'
+  - decision: '2026-12-27 — round 9: the findings of the sixth review'
+  - decision: '2026-12-27 — the command a field project runs (updated in round 9)'
+  - decision: '2026-12-27 — the two-vendor review, seven rounds'
+  # 7 decision(s) below are recorded in the register (.context/project/decisions.yaml) for this task but absent from the task file's Decisions section (T-4193).
+  - decision: 'D-1299'
+    chose: 'a text that holds a path which was a symbolic link in any commit of HEAD''s history or the judged commit''s, or that names a directory such a link is in, may cite every report. The history is read once for each state (about 4 s for our 19,000 commits), and only when a judge''s commit rewrites a report. Submodules count as links, since their content is not here to read. No answer from git is work. **Rejected:** looking only at HEAD and the commit''s parent, because a link that existed only while it was cited is missed; and switching the rule off when a project has any link, because every project of this framework has `.context/handovers/LATEST.md`, so the ruling would never apply. This replaces the limit stated under round 3, item 7. The new reader of history, `_links_ever`, asks for a complete history first; it is entered in the T-5892 list of such readers (`test_t5892_round4_completeness.py`), which also tests that it refuses a shallow clone.'
+    rationale: 'Auto-captured from task file on completion'
+    id: 'D-1299'
+    source: register
+  - decision: 'D-1300'
+    chose: '`_may_cite` no longer lists ways to cite a report. It says what does not cite it, and everything else may: a plain relative path that the commit which added the row holds as a regular file or a directory (`_held_at`, asked of `git ls-tree`, which follows no link), that is not a directory the report is in, not a path that ever was a link, nor below or above one, and that does not hold the report''s name. **Why:** each of three reviews found one more spelling the list did not have. The last was a link at the top of the project with a blank at the end of its name; that and three like it are now tested for rewriting, emptying, deletion and a later citation.'
+    rationale: 'Auto-captured from task file on completion'
+    id: 'D-1300'
+    source: register
+  - decision: 'D-1301'
+    chose: 'both must be equal and one of these three (`_worker_emails`). **Rejected:** equal and not a producer''s, because the producers are what this rule is asked for, and a builder with no other commit would pass. The shared address can still be a producer''s when another reviewer''s commit was work; that is for the check of the commit that added a row, as before.'
+    rationale: 'Auto-captured from task file on completion'
+    id: 'D-1301'
+    source: register
+  - decision: 'D-1302'
+    chose: 'every other text of the row, names of fields included and at any depth, is asked too. It may cite the report when it holds the report''s name, a folder of the report, a link, or a word with a pattern, variable, escape or `..` in it that also has a `/`, `.md`, the dispatch id or a `%` escape. It is let pass when the whole text is the plain path of another file the row''s commit holds, as in the evidence: without that, `judgement.evidence`, which repeats the evidence of every row, would refuse ring20''s own shape. Wider than was asked: any two folder names in a row count (`evidence/T-9`, `reviews/evidence`), and so do the last name of a link and its top folder. Separators written `//`, `/./` or as a backslash are read as one `/`.'
+    rationale: 'Auto-captured from task file on completion'
+    id: 'D-1302'
+    source: register
+  - decision: 'D-1303'
+    chose: 'a cited directory never counts as something else; `_held_at` accepts regular files only. **Why:** any directory could have held an ignored link to the report when it was read, so asking only about those above the report''s folder is not enough. **Measured cost: none here.** No text of our 3,783 names a directory.'
+    rationale: 'Auto-captured from task file on completion'
+    id: 'D-1303'
+    source: register
+  - decision: 'D-1305'
+    chose: '`_texts` gives the full path of every value (field names, and the place in each list). Rule 2 is left out only at exactly `dispatch_id`, `worker`, `reviewer`, `run_id`, `judgement.judge` and `judgement.judged`. The name of a field, at any depth, has no path and so is never exempt. **The same for `_NO_CITATION`, not in the request:** it had the same gap, so `{"task": {"T-9": 1}}` was not searched. Now only the field''s own value is let pass, and for `evidence_sha256` each value directly in it.'
+    rationale: 'Auto-captured from task file on completion'
+    id: 'D-1305'
+    source: register
+  - decision: 'D-1306'
+    chose: 'the exception holds only for a report of the task in the row''s own `task`. For any other task, or when `task` is missing or malformed, rule 2 is asked. So `judged: "T-9#AC1"` on a T-10 row, or an extra `t-9` in a T-10 dispatch id or reviewer suffix, cites the T-9 report. **Limit:** a second mention of the row''s own task inside its own id is let pass, as asked.'
+    rationale: 'Auto-captured from task file on completion'
+    id: 'D-1306'
+    source: register
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.tasks/active/T-5982-records-only-rule-a-judges-rewrite-of-it.md'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5892_round4_completeness.py'
+  - 'tests/unit/test_t5982_judge_rewrites_own_evidence.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T14:28:09'
+    action: 'T-5982: filed — operator ruling: narrow the records-only rule for a judge''s own evidence rewrite (ring20 T-764)'
+  - time: '2026-12-27T15:11:28'
+    action: 'T-5982: a judge''s rewrite of its own evidence reports, in the commit that records the first verdicts citing them, is a review record, not work'
+  - time: '2026-12-27T15:23:13'
+    action: 'T-5982: criteria 1-3 met; the two-vendor review is still open'
+  - time: '2026-12-27T16:07:40'
+    action: 'T-5982: operator ruling 1 — a judge may also empty or delete its own never-cited report (ring20''s AC1)'
+  - time: '2026-12-27T16:17:31'
+    action: 'T-5982: a judge may also empty or delete its own report that no verdict row in any commit cites'
+  - time: '2026-12-27T16:38:43'
+    action: 'T-5982: round 3, fixes for the two-vendor review: the run-end identity''s stricter rule comes first; malformed or respelled citations and incomplete git answers are work'
+  - time: '2026-12-27T17:30:25'
+    action: 'T-5982: round 4, fixes for the confirmation review: suffixed, patterned and linked citations cite the report; no malformed row crashes the rule; a co-author''s trailer is work'
+  - time: '2026-12-27T18:24:21'
+    action: 'T-5982: round 5, fixes for the third review: only the plain path of something the row''s own commit holds is a citation of something else; one record for each commit asked about links; the judge''s address and its unreached history are checked'
+  - time: '2026-12-27T19:18:27'
+    action: 'T-5982: round 6, fixes for the fourth review: a citation counts wherever it is in the row, a field named twice hides none, and a directory is never something else'
+  - time: '2026-12-27T19:35:58'
+    action: 'T-5982: round 7, narrows the free-text rule: outside the evidence a path as such says nothing, only the report, its folder, a whole folder above it, a link or an open pattern does'
+  - time: '2026-12-27T20:04:04'
+    action: 'T-5982: round 8, one blunt rule for text outside the evidence (operator ruling, option 1): the report''s name or task id, the evidence folder, a link''s name, or a word with a slash and a pattern may cite it'
+  - time: '2026-12-27T20:34:44'
+    action: 'T-5982: round 9, the own-id exception holds only at the exact field and for the row''s own task; look-alike dashes, zero-width characters and written-out escapes no longer hide a name'
+  - time: '2026-12-27T20:48:01'
+    action: 'T-5982: review round 7 SAFE from both seats; review criterion met; LOWs filed as T-6009'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 13 commit(s), 380 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [verdict-ledger, be122-field]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 380
+  commits: 14
+  files_changed: 8
+  lines_added: 3759
+  lines_removed: 715
+  footprint_refreshed_at: '2026-12-27T20:05:29Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5982-records-only-rule-a-judges-rewrite-of-it.md
+generated_by: context-agent-hybrid
