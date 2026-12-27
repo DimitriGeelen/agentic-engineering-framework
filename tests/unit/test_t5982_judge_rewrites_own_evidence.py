@@ -1190,33 +1190,50 @@ def _later_line(root, line):
     return _commit(root, "sweep", "Operator")
 
 
-#: Ways to name a folder of the report, or a link to it, that hold no report's name. The link is reports/current.md.
+#: What the one rule of round 8 (`_mentions`) finds in text outside the evidence. The link is reports/current.md.
 NAMED = {
-    "the-folder": FOLDER, "the-folder-and-slash": f"{FOLDER}/", "all-reports": vl.REPORT_DIR,
-    "reviews-folder": ".context/reviews", "top-folder": ".context", "in-a-sentence": f"I read all of {FOLDER}, twice.",
+    # the report's name or its task
+    "report-in-italics": f"_AC1-{DID}_ was re-read", "report-in-a-sentence": f"AC1-{DID} was re-read",
+    "the-task": f"re-checked {TID} against the spec", "task-in-other-letters": f"\u898b{TID}\u3092",
+    "task-in-italics": f"_{TID.lower()}_",
+    "the-folder": FOLDER, "the-folder-and-slash": f"{FOLDER}/", "in-a-sentence": f"I read all of {FOLDER}, twice.",
+    "folder-in-italics": f"_{FOLDER}_", "folder-then-dash": f"{FOLDER}\u2014fine", "folder-then-letter": f"{FOLDER}\u3092",
     "letter-case": f"see {FOLDER.upper()}", "absolute": f"/srv/project/{FOLDER}/", "another-report": f"{_rep(7)}:3",
     "two-slashes": f".context/reviews//evidence//{TID}", "dot-part": f".context/./reviews/evidence/./{TID}",
-    "backslash": f".context\\reviews\\evidence\\{TID}", "pattern-in-the-folder": f".context/reviews/evid*/{TID}",
-    "pattern-for-the-task": f"{vl.REPORT_DIR}/T-?", "braces": "see .context/reviews/{evidence,x}/first",
-    "variable": ".context/$REVIEWS/first", "percent-escape": f".context/reviews/evidence%2F{TID}",
-    "up-and-down": ".context/visual/../reviews/first",
-    "link": "reports/current.md", "link-and-line": "see reports/current.md:12", "link-by-its-name": "read Current.md",
-    "folder-of-the-link": "see reports/", "folder-of-the-link-alone": "reports",
-    # round 7: a folder above the report's is a whole path in other text
+    "backslash": f".context\\reviews\\evidence\\{TID}", "percent-escape": f".context/reviews/evidence%2F{TID}",
+    "last-names": f"the folder evidence/{TID}", "old-folder": f"{FOLDER}-old",
+    "another-file-of-the-folder": f"image: {FOLDER}/shot.png region 0,0,10,10",
+    # the folder of all reports
+    "all-reports": vl.REPORT_DIR, "all-reports-then-dash": f"I read all of {vl.REPORT_DIR}\u2014nothing contradicts it",
+    "all-reports-then-ellipsis": f"{vl.REPORT_DIR}\u2026", "all-reports-in-italics": f"_{vl.REPORT_DIR}_",
+    "all-reports-then-and": f"{vl.REPORT_DIR}&more", "all-reports-after-a-dash": f"\u2014{vl.REPORT_DIR}",
     "all-reports-quoted": f"`{vl.REPORT_DIR}`", "all-reports-in-brackets": f"(all of {vl.REPORT_DIR}/)",
     "all-reports-ends-a-sentence": f"I read {vl.REPORT_DIR}.", "all-reports-and-line": f"{vl.REPORT_DIR}:3",
-    "all-reports-absolute": f"ls /srv/project/{vl.REPORT_DIR}", "all-reports-dot": f"./{vl.REPORT_DIR}/",
-    "all-reports-between-commas": f"docs,{vl.REPORT_DIR},lib", "every-task": f"{vl.REPORT_DIR}/*/",
-    "all-reports-as-an-image": f"image: {vl.REPORT_DIR} region 0,0,10,10",
+    "all-reports-absolute": f"ls /srv/project/{vl.REPORT_DIR}", "all-reports-two-slashes": ".context//reviews/./evidence",
+    "all-reports-backslash": ".context\\reviews\\evidence", "image-store": f"{vl.REPORT_DIR}/blobs/x.webp",
+    "all-reports-beside-another-task": f"{vl.REPORT_DIR}/T-10/x.md and {vl.REPORT_DIR}",
+    # a link
+    "link": "reports/current.md", "link-and-line": "see reports/current.md:12", "link-by-its-name": "read Current.md",
+    "link-in-a-sentence": "see current.md", "link-in-italics": "_current.md_",
+    # a word with a `/` and a pattern, a variable or a way up
+    "pattern-in-the-folder": ".context/reviews/evid*/first", "pattern-for-the-task": f"{vl.REPORT_DIR}/T-?",
+    "pattern-in-another-task": f"{vl.REPORT_DIR}/T-10/cur*.md", "pattern-first": "*/evidence/first",
+    "braces": "see .context/reviews/{evidence,x}/first", "brackets": ".context/review[s]/first",
+    "variable": ".context/$REVIEWS/first", "variable-first": "$REVIEWS/first", "home": "~/project/first",
+    "escape": ".context/reviews%2Ffirst", "up-and-down": ".context/visual/../reviews/first",
     "another-task-and-back": f"{vl.REPORT_DIR}/T-10/../first",
-    "folder-after-a-file-that-is-there": f"{vl.REPORT_DIR}/{TID}/shot.png ({FOLDER})",
-    "file-there-in-a-sentence": f"I compared {FOLDER}/shot.png with the page",
 }
-#: Limits of round 7, pinned: ways to name it that are not seen outside the evidence fields.
-NOT_SEEN = {
-    "last-names": f"the folder evidence/{TID}", "two-in-the-middle": "under reviews/evidence somewhere",
-    "pattern-first": f"*/evidence/{TID}", "variable-first": "$REVIEWS/first", "pattern-for-any-report": "AC*.md",
-    "pattern-for-the-report": f"AC?-{DID}", "words": "the folder of this task",
+#: What it does not find. The last seven are limits: they may well mean the report.
+NOT_NAMED = {
+    "another-task": f"see {TID}0", "another-task-that-ends-so": f"x{TID} and T-1{TID[2:]}", "words": "[REVIEW] pages render as before",
+    "price": "costs $0", "percent": "100% clear; see docs/plan.md:3 and [2]. Why not AC2?",
+    "image-of-another-task": f"{vl.REPORT_DIR}/T-5303/home-header.png region 0,0,1024,166",
+    "folder-of-another-task": f"I read {vl.REPORT_DIR}/{TID}0, twice",
+    "report-of-another-task": f"{vl.REPORT_DIR}/{TID}0/gone.md:3",
+    "file-elsewhere": ".context/reviews/runs.jsonl:3",
+    "limit-reviews-folder": ".context/reviews", "limit-top-folder": ".context", "limit-folder-of-the-link": "see reports/",
+    "limit-two-in-the-middle": "under reviews/evidence somewhere", "limit-pattern-without-folder": "AC*.md",
+    "limit-variable-without-folder": "see $REPORTS", "limit-words": "the folder of this task",
 }
 #: Where in the row it is named: no evidence field.
 PLACES = {
@@ -1226,8 +1243,12 @@ PLACES = {
     "a-field-of-the-row": lambda t: {t: 1},
     "a-field-that-is-not-searched": lambda t: {"ts": t},
 }
-NAMING = pytest.mark.parametrize("text", NAMED.values(), ids=NAMED)
+#: The examples the round was asked for, taken through a whole history; `test_what_names_it_...` asks about all.
+ASKED = ("report-in-a-sentence", "the-task", "the-folder", "all-reports-then-dash", "all-reports-then-ellipsis",
+         "all-reports-in-italics", "link-in-a-sentence", "pattern-in-another-task")
+NAMING = pytest.mark.parametrize("text", [NAMED[k] for k in ASKED], ids=ASKED)
 PLACED = pytest.mark.parametrize("place", PLACES.values(), ids=PLACES)
+TWO_PLACES = pytest.mark.parametrize("place", [PLACES["guidance"], PLACES["nested"]], ids=["guidance", "nested"])
 
 
 def _with_link(root):
@@ -1239,24 +1260,24 @@ def _with_link(root):
 
 @CHANGES
 @NAMING
-def test_an_earlier_row_that_names_a_folder_or_link_in_its_guidance_may_cite_the_report(drafts, text, how):
-    _older_row(_with_link(drafts), {**GOOD, "guidance": text})
+@TWO_PLACES
+def test_an_earlier_row_that_names_it_outside_its_evidence_may_cite_the_report(drafts, text, place, how):
+    _older_row(_with_link(drafts), {**GOOD, **place(text)})
     assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
 
 
-@NAMING
 @PLACED
-def test_what_names_it_counts_wherever_it_is_in_the_row(drafts, text, place):
+def test_what_names_it_counts_wherever_it_is_in_the_row(drafts, place):
     sha = _head(_with_link(drafts))
     links = vl._links_ever(drafts, sha)
     assert not vl._may_cite(drafts, sha, {**GOOD, "guidance": "look again"}, _rep(1), links)
-    assert vl._may_cite(drafts, sha, {**GOOD, **place(text)}, _rep(1), links)
+    assert [k for k, t in NAMED.items() if not vl._may_cite(drafts, sha, {**GOOD, **place(t)}, _rep(1), links)] == []
+    assert [k for k, t in NOT_NAMED.items() if vl._may_cite(drafts, sha, {**GOOD, "guidance": t}, _rep(1), links)] == []
 
 
 @DROPS
-@PLACED
-@pytest.mark.parametrize("text", [NAMED[k] for k in ("the-folder", "link", "link-and-line")],
-                         ids=["the-folder", "link", "link-and-line"])
+@NAMING
+@TWO_PLACES
 def test_a_later_row_that_names_it_outside_its_evidence_may_cite_the_dropped_report(drafts, text, place, how):
     sha = _change(_with_link(drafts), how)
     assert _is_record(drafts, sha)
@@ -1265,31 +1286,38 @@ def test_a_later_row_that_names_it_outside_its_evidence_may_cite_the_dropped_rep
 
 
 @CHANGES
-def test_an_earlier_row_that_names_it_in_nested_text_may_cite_the_report(drafts, how):
-    _older_row(_with_link(drafts), {**GOOD, **PLACES["nested"](f"as {FOLDER} shows")})
-    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
-
-
-@CHANGES
 @pytest.mark.parametrize("more", [
     {"guidance": "The summary (first part) is 100% clear; see docs/plan.md:3 and [2]. Why not AC2?"},
-    {"structured": {"location": [".context/reviews/runs.jsonl", _rep(3)]}},
+    {"structured": {"location": [".context/reviews/runs.jsonl", _rep(3, task="T-10")]}},
     {"id": "V-20260101-00000001", "ts": "2026-01-01T00:00:00Z", "task": TID, "dispatch_id": DID, "worker": JUDGE},
-], ids=["prose", "plain-paths-of-files-there", "ids"])
+], ids=["prose", "plain-paths", "ids"])
 def test_other_text_in_an_earlier_row_does_not_matter(drafts, more, how):
-    """The bound: a text that is the plain path of another file there is let pass, as in the evidence."""
+    """The bound: what names nothing of the report, and the row's own ids."""
     _put(drafts, ".context/reviews/runs.jsonl", "")
     _commit(_with_link(drafts), "a file", "Operator")
     _older_row(drafts, {**GOOD, **more})
     assert _is_record(drafts, _change(drafts, how)) and not _is_work(drafts)
 
 
-def test_a_plain_path_in_the_folder_of_the_report_must_be_there_too(drafts):
-    """Outside the evidence. Round 7: a path to any other place need not be there."""
-    sha = _head(_with_link(drafts))
-    for path, cites in ((f"{FOLDER}/gone.png", True), (f"{FOLDER}/shot.png", False), (".context/reviews/gone.jsonl", False)):
-        row = {**GOOD, "structured": {"location": path}}
-        assert vl._may_cite(drafts, sha, row, _rep(1), frozenset()) is cites, path
+OWN = f"judge-{TID.lower()}-r1-claude-code-284cf7ee0756"
+OWN_IDS = {"dispatch_id": OWN, "worker": f"reviewer-{OWN}", "reviewer": f"reviewer-{OWN}:claude-code",
+           "run_id": f"run-{TID.lower()}-0123456789ab",
+           "judgement": {"judge": f"reviewer-{OWN}:claude-code", "judged": f"{TID}#AC1"}}
+
+
+@pytest.mark.parametrize("field", sorted(vl._OWN_IDS))
+def test_the_rows_own_ids_name_its_task_and_cite_nothing(drafts, field):
+    """Each row has them. Only in its own field and form, and only the task's id in it is let pass."""
+    sha, value = _head(drafts), OWN_IDS[field]
+
+    def cites(more, links=()):
+        return vl._may_cite(drafts, sha, {"evidence": ["notes.md"], **more}, _rep(1), frozenset(links))
+    assert not cites({field: value})
+    assert cites({field: value}, [f"x/{TID.lower()}"])
+    for one in value.values() if isinstance(value, dict) else [value]:
+        for bad in (f"{one} ", f"see {one}", f"{one}/x", f"AC1-{one}"):
+            assert cites({field: bad}), bad
+        assert cites({"guidance": one}) and cites({"structured": {field: one}}), one
 
 
 @pytest.mark.parametrize("field", sorted(vl._NO_CITATION))
@@ -1445,15 +1473,10 @@ def test_an_earlier_vote_on_another_task_does_not_matter(drafts, task, how):
 
 
 @CHANGES
-def test_an_earlier_vote_on_the_same_task_whose_files_are_all_there_does_not_matter(drafts, how):
-    _add_vote(drafts, _vote_row(TID, crops=False))
-    assert _is_record(drafts, _change(drafts, how)) and not _is_work(drafts)
-
-
-@CHANGES
-def test_an_earlier_vote_that_names_a_file_of_the_same_task_that_is_not_there_may_cite_it(drafts, how):
-    """Its crops, which no commit has."""
-    _add_vote(drafts, _vote_row(TID))
+@pytest.mark.parametrize("crops", [True, False])
+def test_an_earlier_vote_on_the_same_task_may_cite_it(drafts, crops, how):
+    """Round 8: it names its task in many fields, whatever files it looked at."""
+    _add_vote(drafts, _vote_row(TID, crops=crops))
     assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
 
 
@@ -1484,47 +1507,70 @@ def test_a_later_vote_that_names_a_folder_or_link_may_cite_the_dropped_report(dr
     assert not _is_record(drafts, sha) and _is_work(drafts)
 
 
-OTHER_PLACES = {
-    "file": "{}", "image": "image: {} region 0,0,10,10", "region": "{} region 0, 0, 10, 10", "line": "{}:12",
-    "lines": "{}:12-14", "line-and-column": "{}:12:3", "anchor": "{}#finding-2", "part": "{} (section 3)",
-    "anchor-and-part": "log: {}#x (the end)",
-}
+# ── round 8: one blunt rule for text outside the evidence ────────────────────
+
+def _rows_that_name_nothing():
+    """Every text of NOT_NAMED, in guidance and in nested text, a row for each: one that cites would refuse."""
+    return "".join(json.dumps({**GOOD, **PLACES[p](t)}) + "\n" for t in NOT_NAMED.values() for p in ("guidance", "nested"))
 
 
-@pytest.mark.parametrize("text", OTHER_PLACES.values(), ids=OTHER_PLACES)
-def test_a_place_in_another_file_of_the_folder_is_not_the_report(drafts, text):
-    sha = _head(_with_link(drafts))
-    links = vl._links_ever(drafts, sha)
-
-    def cites(name):
-        return vl._may_cite(drafts, sha, {**GOOD, "structured": {"at": text.format(f"{FOLDER}/{name}")}}, _rep(1), links)
-    assert [cites(n) for n in ("shot.png", "gone.png", "Shot.png", f"AC1-{DID}.md")] == [False, True, True, True]
+@CHANGES
+def test_earlier_rows_that_name_nothing_of_the_report_do_not_matter(drafts, how):
+    _with_link(drafts)
+    _put(drafts, str(vl.VERDICTS), _rows_that_name_nothing())
+    _commit(drafts, "sweep", "Operator")
+    assert _is_record(drafts, _change(drafts, how)) and not _is_work(drafts)
 
 
-@pytest.mark.parametrize("text", [
-    f"{vl.REPORT_DIR}/T-10", f"{vl.REPORT_DIR}/T-10/", f"I read {vl.REPORT_DIR}/T-10/gone.md, twice", f"{FOLDER}0/x.md:3",
-    f"{FOLDER}-old", f"{vl.REPORT_DIR}/T-10/*.md", f"/srv/project/{vl.REPORT_DIR}/T-10/AC{{1,2}}.md"])
-def test_the_folder_of_another_task_is_never_the_reports(drafts, text):
-    sha = _head(_with_link(drafts))
-    row = {**GOOD, "guidance": text}
-    assert not vl._may_cite(drafts, sha, row, _rep(1), vl._links_ever(drafts, sha))
+@DROPS
+def test_later_rows_that_name_nothing_of_the_report_do_not_matter(drafts, how):
+    sha = _change(_with_link(drafts), how)
+    _later_line(drafts, _rows_that_name_nothing().rstrip("\n"))
+    assert _is_record(drafts, sha) and not _is_work(drafts)
 
 
-def test_a_pattern_in_the_folder_of_another_task_that_has_a_link_may_be_the_report(drafts):
-    _link(drafts, f"{vl.REPORT_DIR}/T-10/current.md", _rep(1))
-    sha = _commit(drafts, "a link", "Operator")
-    links = vl._links_ever(drafts, sha)
-    for text, cites in ((f"{vl.REPORT_DIR}/T-10/*", True), (f"{vl.REPORT_DIR}/T-11/*", False)):
-        assert vl._may_cite(drafts, sha, {**GOOD, "guidance": text}, _rep(1), links) is cites, text
-
-
-@pytest.mark.parametrize("text", NOT_SEEN.values(), ids=NOT_SEEN)
+@pytest.mark.parametrize("text", [v for k, v in NOT_NAMED.items() if k.startswith("limit-")])
 def test_known_limit_what_is_not_seen_outside_the_evidence(drafts, text):
     """In the evidence fields each of these still counts."""
     sha = _head(_with_link(drafts))
-    links = vl._links_ever(drafts, sha)
-    assert not vl._may_cite(drafts, sha, {**GOOD, "guidance": text}, _rep(1), links)
-    assert vl._may_cite(drafts, sha, {"evidence": [text]}, _rep(1), links)
+    assert vl._may_cite(drafts, sha, {"evidence": [text]}, _rep(1), vl._links_ever(drafts, sha))
+
+
+def _review5(root, link, file=None):
+    """A link to the report that only its name shows, beside a file whose name begins like it."""
+    _link(root, link, _rep(1))
+    if file:
+        _put(root, file, "x\n")
+    _commit(root, "a link", "Operator", "reports" if file else ".context/reviews")
+
+
+REVIEW5 = {
+    "pattern-to-a-link-in-another-task": ((f"{vl.REPORT_DIR}/T-10/current.md",), f"{vl.REPORT_DIR}/T-10/cur*.md"),
+    "link-named-like-a-part": (("reports/current (1)", "reports/current"), "reports/current (1)"),
+    "link-named-like-an-anchor": (("reports/current#2", "reports/current"), "reports/current#2"),
+    "link-named-like-a-line": (("reports/current:2", "reports/current"), "reports/current:2"),
+}
+FOUND5 = pytest.mark.parametrize("made, text", REVIEW5.values(), ids=REVIEW5)
+
+
+@CHANGES
+@FOUND5
+@TWO_PLACES
+def test_what_the_fifth_review_found_may_cite_it_in_an_earlier_row(drafts, made, text, place, how):
+    _review5(drafts, *made)
+    _older_row(drafts, {**GOOD, **place(text)})
+    assert not _is_record(drafts, _change(drafts, how)) and _is_work(drafts)
+
+
+@DROPS
+@FOUND5
+@TWO_PLACES
+def test_what_the_fifth_review_found_may_cite_it_in_a_later_row(drafts, made, text, place, how):
+    _review5(drafts, *made)
+    sha = _change(drafts, how)
+    assert _is_record(drafts, sha)
+    _later_line(drafts, json.dumps({**GOOD, **place(text)}))
+    assert not _is_record(drafts, sha) and _is_work(drafts)
 
 
 def test_a_long_text_does_not_hold_up_the_rule(drafts):

@@ -4052,14 +4052,14 @@ _NO_CITATION = {k: re.compile(v) for k, v in {
     "task": r"T-[0-9]+", "ac_digest": r"[0-9a-f]{12}", "revision": r"[0-9a-f]{40}|[0-9a-f]{64}",
     "evidence_sha256": r"[0-9a-f]{64}", "outcome": "|".join(OUTCOMES), "verdict": "|".join(_STATE.values())}.items()}
 _SLASHES_RE = re.compile(r"[/\\]+(?:\.[/\\]+)*")
-#: What stands before or after a path in other text: a blank, a quote or a bracket (T-5982 round 7).
-_EDGE = r"""\s"'`\u2018\u2019\u201c\u201d\u00ab\u00bb,;()<>\[\]{}|="""
-#: A character of a pattern, a variable, an escape or a way up: the word it is in can then name any path.
-_OPEN = r"(?:[*?\[\]{}$%~]|\.\.)"
-#: A location as a vote writes it: `image: <path> region 0,0,10,10`, `<path>:12-14`, `<path>#part`, `<path> (part)`.
-_LOCATION_RE = re.compile(r"(?P<kind>[A-Za-z][\w-]*:\s+)?(?P<path>.*?)"
-                          r"(?P<place>(?::[0-9]+(?:[-,][0-9]+)*|#[^\s#]*|\s+region\s+[0-9]+(?:\s*,\s*[0-9]+)*|\s*\([^()]*\)){0,3})",
-                          re.DOTALL)
+#: The fields of a row that hold its own ids, in the form the framework gives them. Each has the row's task in it,
+#: so rule 2 of `_mentions` is not asked of it: else every row would cite every report of its task, the row of the
+#: very commit that is judged too, and ruling "1" would never apply. The other rules are asked. (T-5982 round 8)
+_DISPATCH = r"judge-t-[0-9]+-r[0-9]+(?:-[a-z0-9]+)*-[0-9a-f]{12}"
+_OWN_IDS = {k: re.compile(v) for k, v in {
+    "dispatch_id": _DISPATCH, "worker": f"reviewer-{_DISPATCH}", "reviewer": f"reviewer-{_DISPATCH}(?::[a-z0-9-]+)?",
+    "run_id": r"run-t-[0-9]+-[0-9a-f]+",
+    "judgement": f"reviewer-{_DISPATCH}(?::[a-z0-9-]+)?|T-[0-9]+#AC[0-9]+"}.items()}   # its judge, its judged
 
 
 def _one_slash(text: str) -> str:
@@ -4067,38 +4067,30 @@ def _one_slash(text: str) -> str:
     return _SLASHES_RE.sub("/", _folded(text))
 
 
-def _above(path: str) -> list[str]:
-    """Every folder `path` is in, the nearest first, up to the top one."""
-    parts = path.split("/")[:-1]
-    return ["/".join(parts[:i]) for i in range(len(parts), 0, -1)]
-
-
-def _any_of(names: Iterable[str]) -> str:
-    return "(?:" + "|".join(map(re.escape, sorted(names, key=lambda n: (-len(n), n)))) + ")"
-
-
 @functools.lru_cache(maxsize=256)
-def _leads_to(path: str, links: frozenset[str]) -> re.Pattern:
-    """What finds, in a text as `_one_slash` gives it, a name that leads to the report `path` (T-5982 round 7):
-    - the report's own task folder, anywhere, unless its last name goes on (`T-90`, `T-9-old`);
-    - a folder above that, or one a link is in, as a whole path: it does not go on to a name in it. It may be spelled
-      from further up (`/srv/project/.context`), and end in a `/`, a place (`:3`) or the end of a sentence;
-    - the last name of a link;
-    - a folder of the report, then in the same word a character of _OPEN. Not when the word goes to another task's
-      folder, stays in it (no `..`), and no link is there."""
-    own, *above = _above(_one_slash(path))
-    names = [_one_slash(x) for x in links]
-    start = rf"(?:^|(?<=[{_EDGE}*:/]))"
-    whole = {*above, *(f for x in names for f in _above(x))} - {""}
-    last = {x.rsplit("/", 1)[-1].strip() for x in names}
-    linked = {f for x in names for f in _above(x) if _above(f)[:1] == above[:1]}
-    task = rf"{re.escape(above[0])}/(?!{_any_of(linked)}/)t-[0-9]+/(?!\S*\.\.)" if linked else \
-        rf"{re.escape(above[0])}/t-[0-9]+/(?!\S*\.\.)"
-    return re.compile("|".join([
-        rf"{re.escape(own)}(?![\w-])",
-        rf"{start}{_any_of(whole)}/?(?=[.!?*]*(?:$|[{_EDGE}])|[:#])",
-        *([_any_of(last)] if last else []),
-        rf"{start}(?!{task}){_any_of({own, *above})}(?=/|{_OPEN})\S*?{_OPEN}"]))
+def _mentions(path: str, links: frozenset[str]) -> Callable[[str, bool], bool]:
+    """The one rule for text outside the evidence fields (T-5982 round 8; operator ruling 2026-12-27, a blunt rule):
+    what says whether a text may cite the report `path`. It is asked of the text as `_one_slash` gives it, and the
+    text may when ANY of these holds:
+    1. it has the report's name in it, with or without `.md`;
+    2. it has the report's task id in it (`t-9`; not `t-90`, not `xt-9`). Not asked when the second argument says
+       that the text is one of the row's own ids (_OWN_IDS);
+    3. it has REPORT_DIR in it, not followed at once by the folder of another task;
+    4. it has the last name of one of `links` in it;
+    5. a word in it has a `/` and a character of a pattern, a variable or a home folder, or `..`.
+    There is no other condition on what stands around a name: each one that was tried let some spelling through."""
+    want = _one_slash(path)
+    stem, task = os.path.basename(want).removesuffix(".md"), re.escape(want.split("/")[-2])
+    named = re.compile(rf"(?<![a-z0-9]){task}(?![0-9])")
+    folder = re.compile(rf"{re.escape(_one_slash(REPORT_DIR))}(?!/(?!{task}(?![0-9]))t-[0-9])")
+    last = {_one_slash(x).rsplit("/", 1)[-1].strip() for x in links}
+
+    def may(text: str, own_id: bool = False) -> bool:
+        t = _one_slash(text)
+        return (stem in t or not own_id and named.search(t) is not None or folder.search(t) is not None
+                or any(n in t for n in last)
+                or any("/" in w and re.search(r"[*?\[\]{}$%~]|\.\.", w) for w in t.split()))
+    return may
 
 
 def _may_cite(root: Path, sha: str, row: dict | None, path: str, links: frozenset[str]) -> bool:
@@ -4115,15 +4107,12 @@ def _may_cite(root: Path, sha: str, row: dict | None, path: str, links: frozense
     - each text of those two names something else: it is a plain relative path (no blank at either end, no `.` or
       `..` or empty part, nothing of _NOT_PLAIN_RE), not a directory the report is in, not one of `links`
       (`_links_ever`), below one or above one, and commit `sha` holds it as a regular file (`_held_at`);
-    - every other text (rounds 6 and 7; _NO_CITATION has the few left out) holds no name that leads to the report
-      (`_leads_to`), or is a location of something else: such a path, held in that same way, with no more around it
-      than a word like `image:` before and a place in the file after (_LOCATION_RE), neither of which holds one.
-      Votes write the paths they looked at into many fields, so a path as such says nothing (round 7).
+    - every other text passes the one rule of `_mentions` (_NO_CITATION has the few that are not asked). A text that
+      is, word for word, one of those two fields has been asked already.
     Letter case and how an accented letter is stored are ignored, except in `_held_at`: there a path is exact.
     Raises when git cannot answer.
-    Limits: outside the evidence, prose that names no path ("the folder of this task") is not seen, nor is a folder
-    by its last names only (`evidence/T-9`), nor a pattern or variable that does not begin with a folder of the
-    report (`$REVIEWS/x`, `AC*.md`)."""
+    Limits: outside the evidence, a text that has none of the five in it is not seen: prose ("the first report"), a
+    folder above REPORT_DIR (`.context/reviews`), one a link is in, a pattern without a `/` (`AC*.md`)."""
     if row is None:
         return True
     ev, hashes = row.get("evidence"), row.get("evidence_sha256", {})
@@ -4141,17 +4130,14 @@ def _may_cite(root: Path, sha: str, row: dict | None, path: str, links: frozense
     held = {*ev, *hashes}
     if not all(map(elsewhere, held)):
         return True
-    leads = _leads_to(path, links)
+    mentions = _mentions(path, links)
     for field, t in _texts(row):
         if stem in _folded(t):
             return True
         if t in held or field in _NO_CITATION and _NO_CITATION[field].fullmatch(t):
             continue
-        if leads.search(_one_slash(t)):
-            m = _LOCATION_RE.fullmatch(t)
-            if any(leads.search(_one_slash(m[k] or "")) for k in ("kind", "place")) or not elsewhere(m["path"]):
-                return True
-            held.add(m["path"])
+        if mentions(t, field in _OWN_IDS and _OWN_IDS[field].fullmatch(t) is not None):
+            return True
     return not _held_at(root, sha, held)
 
 

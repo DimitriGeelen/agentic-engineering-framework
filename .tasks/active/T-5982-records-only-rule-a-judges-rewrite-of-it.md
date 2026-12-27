@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T13:27:48Z
-last_update: 2026-12-27T18:21:03Z
+last_update: 2026-12-27T18:45:40Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -463,27 +463,45 @@ Operator rule for all of it: when it is not certain whether a row cites a report
 - **What it costs (463 rows, a report no row names):** 32 rows might cite it, on the row's own task and on another alike (round 5: 8; round 6: 307). 8 are the rows of round 5, whose evidence is not in git. The other 24 name `.context` or a folder below it as a whole, or have a pattern such as `.context/visual/T-4475/config@{1024,1440}.png` in their guidance. Audit: 463 rows, 0 failures.
 - **Limits, pinned by `test_known_limit_what_is_not_seen_outside_the_evidence`:** round 6 saw these outside the evidence and round 7 does not: a folder by its last names only (`evidence/T-9`), and a pattern or variable that does not begin with a folder of the report (`*/evidence/T-9`, `$REVIEWS/x`, `AC*.md`, `AC?-<dispatch id>`). To count them as well would add about 7 rows for the last names and none for a pattern around the dispatch id.
 
-### 2026-12-27 — round 7: the command a field project runs
-Read-only (it runs git and prints), needs Python 3.9 and git, and nothing of this version. Run it in the project's folder; the commit is the first argument. It covers the rows before the commit, and also those beside and after it; a row after it matters only for a report that none of the commit's own rows cites. `0 citation(s)` means no row blocks the exception under the round 7 rule. It does not check the rule's other conditions (author, address, signed dispatch, trailers): the audit with this version does. It gave the same answer as `_may_cite` for all 463 rows of our ledger, each asked about four reports (1,852 answers, no difference), and the same as the rule on nine small projects of ring20's shape. One difference: a link whose name is not text is not treated as able to match everything.
+### 2026-12-27 — round 8: one blunt rule for text outside the evidence
+- **Operator ruling 2026-12-27**, choosing among (1) a blunt rule plus one more review, (2) accepting free text as a stated limit, and (3) continuing round by round: option 1, "let's do that first".
+- **Why:** each of the reviews of rounds 4 to 7 found one more spelling or punctuation mark that the rule for free text did not know. The last were an em dash right after a folder, a pattern to a link in another task's folder, and a link whose name ends like a location.
+- **Chose (`_mentions`, which replaces `_leads_to`, `_LOCATION_RE` and points (a) to (d) of round 7):** letter case and the way separators are written do not matter, and a text outside `evidence` and `evidence_sha256` may cite the report when ANY of these holds:
+  1. it has the report's name in it, with or without `.md`;
+  2. it has the report's task id in it: no letter or digit (a-z, 0-9) before it, no digit after it;
+  3. it has `.context/reviews/evidence` in it, not followed at once by the folder of another task;
+  4. it has the last name of a link in it (of any link in the history);
+  5. a word in it has a `/` and one of `* ? [ ] { } $ % ~`, or a `/` and `..`.
+  Nothing else is asked about what stands around a name. The evidence fields, `_NO_CITATION`, fields named twice and all other conditions are as they were. A text that repeats a text of the evidence word for word is still not asked again, since it was asked there.
+- **One exception to 2, not in the request (`_OWN_IDS`):** `dispatch_id`, `worker`, `reviewer`, `run_id` and the judge and judged of `judgement` hold the row's own ids, and each has the task id in it (`judge-t-764-r1-...`). Under rule 2 to the letter all 463 of our rows would cite every report of their task, ring20's own three rows included, so its emptied AC1 would be cited and ruling "1" could never apply. Rule 2 is therefore not asked of these fields while the value has exactly the form the framework writes; the other four rules are. Any other value there, or an id anywhere else, is asked rule 2.
+- **What it costs (463 rows, a report no row names):** on the row's own task **354** rows might cite it, on another task **143** (round 5: 8; round 6: 307; round 7: 32, both on either task). Audit: 463 rows, 0 failures.
+  - Own task: all 262 rows in the verdict/1 format, which write their task into `structured.header.task` and `check.seat_record`, and 92 of the 201 older ones.
+  - Another task: 110 have a word that meets 5 (mostly quoted code such as `"$tmpdir/run"`, and `../tmp/review-evidence/...`), 35 name the image store `.context/reviews/evidence/blobs/`, which meets 3 (some meet both), and 8 are the rows of round 5.
+- **What that means:** a judge whose own rows are verdict/1 can no longer drop an uncited report of its task, because those rows name the task. ring20's 14734e388 is from before that format, so its own rows pass, but any row that meets one of the five, on any task, blocks its emptied AC1 when recorded at any time, and the two rewritten reports when recorded before or beside the commit. About a third of our rows would do so. **The command below has to be run there before we say their rows pass.**
+- **Limits, pinned by `test_known_limit_what_is_not_seen_outside_the_evidence`:** a text with none of the five in it is not seen: prose ("the folder of this task"), a folder above `.context/reviews/evidence`, a folder a link is in, `reviews/evidence` alone, and a pattern or variable in a word without a `/` (`AC*.md`).
+
+### 2026-12-27 — round 8: the command a field project runs
+Read-only (it runs git and prints), needs Python 3.9 and git, and nothing of this version. Run it in the project's folder; the commit is the first argument. It covers the rows before the commit, and also those beside and after it; a row after it matters only for a report that none of the commit's own rows cites. `0 citation(s)` means no row blocks the exception under the round 8 rule. It does not check the rule's other conditions (author, address, signed dispatch, trailers): the audit with this version does. It gave the same answer as `_may_cite` for all 463 rows of our ledger, each asked about four reports (1,852 answers, no difference), and the expected count on five small histories of ring20's shape. One difference: a link whose name is not text is not treated as able to match everything.
 
 ```
 python3 - 14734e388 <<'PY'
 import functools, json, re, subprocess, sys, unicodedata
-V = ".context/reviews/verdicts.jsonl"
+V, D = ".context/reviews/verdicts.jsonl", ".context/reviews/evidence"
 def git(*a):
     r = subprocess.run(["git", "--literal-pathspecs", *a], capture_output=True)
     if r.returncode: sys.exit("git could not answer: " + r.stderr.decode("utf-8", "replace"))
     return r.stdout.decode("utf-8", "surrogateescape")
 def fold(t): return unicodedata.normalize("NFC", t).casefold()
+def slash(t): return re.sub(r"[/\\]+(?:\.[/\\]+)*", "/", fold(t))
 def once(p):
     if len(dict(p)) != len(p): raise ValueError("a field is named twice")
     return dict(p)
-def texts(v):
-    if isinstance(v, str): yield v
+def texts(v, f=""):
+    if isinstance(v, str): yield f, v
     elif isinstance(v, dict):
-        for k, x in v.items(): yield k; yield from texts(x)
+        for k, x in v.items(): yield f, k; yield from texts(x, f or k)
     elif isinstance(v, list):
-        for x in v: yield from texts(x)
+        for x in v: yield from texts(x, f)
 @functools.lru_cache(8)
 def body(oid): return git("cat-file", "blob", oid).split("\n")[:-1]
 def lines(rev): return body(row.split()[2]) if (row := git("ls-tree", "--full-tree", rev, "--", top + V)) else []
@@ -493,29 +511,21 @@ top = git("rev-parse", "--show-prefix").strip()
 if git("rev-parse", "--is-shallow-repository").strip() != "false": sys.exit("the history is cut short: fetch all of it first")
 judged = git("rev-parse", "--verify", sys.argv[1] + "^{commit}").strip()
 raw = git("diff-tree", "-r", "-z", "--no-renames", "--no-commit-id", "--name-status", judged).split("\0")
-reports = [p[len(top):] for s, p in zip(raw[::2], raw[1::2]) if s != "A" and p.startswith(top + ".context/reviews/evidence/")]
+reports = [p[len(top):] for s, p in zip(raw[::2], raw[1::2]) if s != "A" and p.startswith(top + D + "/")]
 print("reports it rewrote, emptied or deleted:", *reports, sep="\n  ")
 links = {fold(m[1][len(top):]) for m in re.finditer(r":(?:1[26]0000 \d{6}|\d{6} 1[26]0000) [0-9a-f]+ [0-9a-f]+ [A-Z]\d*\0([^\0]+)\0",
          git("log", "-m", "--root", "--format=", "--raw", "-r", "-z", "--no-renames", "--no-abbrev", "HEAD", judged)) if m[1].startswith(top)}
-def slash(t): return re.sub(r"[/\\]+(?:\.[/\\]+)*", "/", fold(t))
-def above(p): d = p.split("/")[:-1]; return ["/".join(d[:i]) for i in range(len(d), 0, -1)]
-def any_of(names): return "(?:" + "|".join(map(re.escape, sorted(names, key=len, reverse=True))) + ")"
-EDGE, OPEN = r"""\s"'`\u2018\u2019\u201c\u201d\u00ab\u00bb,;()<>\[\]{}|=""", r"(?:[*?\[\]{}$%~]|\.\.)"
-PLACE = re.compile(r"([A-Za-z][\w-]*:\s+)?(.*?)((?::[0-9]+(?:[-,][0-9]+)*|#[^\s#]*|\s+region\s+[0-9]+(?:\s*,\s*[0-9]+)*|\s*\([^()]*\)){0,3})", re.S)
-@functools.lru_cache(None)
-def leading(*dirs):
-    own, up, ln = dirs[0], dirs[1:], [slash(x) for x in links]; start = rf"(?:^|(?<=[{EDGE}*:/]))"
-    linked = [f for x in ln for f in above(x) if above(f)[:1] == [up[0]]]; last = {x.rsplit("/", 1)[-1].strip() for x in ln}
-    task = re.escape(up[0]) + "/" + (f"(?!{any_of(linked)}/)" if linked else "") + r"t-[0-9]+/(?!\S*\.\.)"
-    return re.compile("|".join([rf"{re.escape(own)}(?![\w-])",
-        rf"{start}{any_of({*up, *(f for x in ln for f in above(x))} - {''})}/?(?=[.!?*]*(?:$|[{EDGE}])|[:#])",
-        *([any_of(last)] if last else []), rf"{start}(?!{task}){any_of(dirs)}(?=/|{OPEN})\S*?{OPEN}"]))
+J = r"judge-t-\d+-r\d+(?:-[a-z0-9]+)*-[0-9a-f]{12}"
+IDS = {"dispatch_id": J, "worker": "reviewer-" + J, "reviewer": f"reviewer-{J}(:[a-z0-9-]+)?", "run_id": r"run-t-\d+-[0-9a-f]+",
+       "judgement": rf"reviewer-{J}(:[a-z0-9-]+)?|T-\d+#AC\d+"}        # the row's own ids: they name its task
+SKIP = {"id": r"V-\d{8}-[0-9a-f]{8}", "ts": r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", "task": r"T-\d+", "ac_digest": "[0-9a-f]{12}",
+        "revision": "[0-9a-f]{40}|[0-9a-f]{64}", "evidence_sha256": "[0-9a-f]{64}"}
 def why(sha, line, rep):
     try: row = json.loads(line, object_pairs_hook=once)
     except (ValueError, RecursionError) as e: return f"cannot be read as one row ({e})"
     ev, hs = (row.get("evidence"), row.get("evidence_sha256", {})) if isinstance(row, dict) else (0, 0)
     if not isinstance(ev, list) or not isinstance(hs, dict) or not all(isinstance(e, str) for e in ev): return "evidence fields of another shape"
-    want = fold(rep); stem = want.rsplit("/", 1)[-1].removesuffix(".md"); leads = leading(*above(slash(rep)))
+    want = fold(rep); stem = want.rsplit("/", 1)[-1].removesuffix(".md"); task = want.split("/")[-2]
     def other_file(e):
         n = fold(e)
         if e != e.strip() or re.search(r"[*?\[\]{}$%\\~:#\x00-\x1f\x7f]|\.\.", e) or {"", "."} & {*e.split("/")} or want.startswith(n + "/"): return False
@@ -523,12 +533,14 @@ def why(sha, line, rep):
         return mode(sha, e) in ("100644", "100755")
     for e in {*ev, *hs}:
         if stem in fold(e) or not other_file(e): return f"evidence {e!r} is the report, or no file of commit {sha[:9]}"
-    for t in texts(row):
-        if stem in fold(t): return f"text {t[:90]!r} holds the report's name"
-        if t in {*ev, *hs} or not leads.search(slash(t)): continue
-        m = PLACE.fullmatch(t)
-        if any(leads.search(slash(x or "")) for x in (m[1], m[3])) or not other_file(m[2]):
-            at = max(0, leads.search(slash(t)).start() - 30); return f"text {t[at:at + 90]!r} may name it"
+    for f, t in texts(row):
+        s, own = slash(t), re.fullmatch(IDS.get(f, "(?!)"), t, re.A)
+        if t in {*ev, *hs} or re.fullmatch(SKIP.get(f, "(?!)"), t, re.A): continue
+        hit = (re.search(re.escape(stem), s) or not own and re.search(rf"(?<![a-z0-9]){task}(?![0-9])", s)
+               or re.search(rf"{re.escape(D)}(?!/(?!{task}(?![0-9]))t-[0-9])", s)
+               or next((m for x in links if (m := re.search(re.escape(slash(x).rsplit("/", 1)[-1].strip()), s))), None)
+               or next((m for m in re.finditer(r"\S+", s) if "/" in m[0] and re.search(r"[*?\[\]{}$%~]|\.\.", m[0])), None))
+        if hit: return f"{f or 'a field name'}: {s[max(0, hit.start() - 30):hit.start() + 60]!r}"
 found, own = 0, set()
 for rec in git("rev-list", "--full-history", "--topo-order", "--reverse", "--parents", "HEAD", judged, "--", top + V).splitlines():
     sha, *_ = rec.split(); old = {x for p in git("rev-parse", sha + "^@").split() for x in lines(p)}
