@@ -66692,3 +66692,21 @@ scan_id: R-19f36b25
 task_id: T-5985
 payload:
   task_file: .tasks/active/T-5985-docs-daily-default-job-rewrites-a-consum.md
+---
+kind: scan_emitted
+timestamp: '2026-12-27T16:40:10Z'
+scan_id: R-6eaf0d37
+task_id: T-5987
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-27T16:40:10Z'
+scan_id: R-6eaf0d37
+task_id: T-5987
+payload:
+  task_file: .tasks/active/T-5987-cron-install-from-a-linked-worktree-crea.md

@@ -1,0 +1,96 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5987: cron install from a linked worktree creates a second /etc/cron.d file (target named from the worktree, not the main checkout)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T16:40:28Z
+# ============================================================================
+
+task_id: T-5987
+task_name: "cron install from a linked worktree creates a second /etc/cron.d file (target named from the worktree, not the main checkout)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-27T14:30:00Z
+completed: 2026-12-27T16:27:39Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T16:23:45+01:00
+last_commit: 2026-12-27T17:27:32+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  a project's deployed crontab is named for the main checkout, from any worktree (cron install, status, Watchtower pause/resume). criteria met; component card for the new test. verification uses the task-scoped vendor check (a parallel worker's drift tripped the close)
+
+# Key outcomes
+outcomes:
+  - '`cron_install_target` derives the slug from `cron_project_root "$1"` (the main checkout), not from `$1`; every caller (grep cron_install_target) gets the main checkout''s file from a linked worktree and from the main checkout alike'
+  - 'Tests (bats, temp repo with a linked worktree and FW_CRON_INSTALL_DIR in a temp dir): from the worktree, `fw cron install` writes exactly one file, named for the main checkout, and overwrites it rather than adding a second; the main-checkout case is unchanged; a non-git project directory still gets its own basename; the tests fail on the code before the fix'
+  - 'Existing cron tests (T-4822, T-1771, T-1942, T-1943, T-5962, T-5968) stay green; vendored copy in sync; `out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-27 — Project in a subdirectory of the repo'
+    chose: '`cron_project_root` maps a subdirectory in a worktree to the same subdirectory of the main checkout, and leaves the root unchanged when the main checkout has no such directory.'
+    rationale: 'it used to answer the main repo ROOT. With the file name now derived from it, an install from `<worktree>/sub` would have overwritten the crontab of whatever project sits at the repo root.'
+    alternatives_rejected: ['leaving it alone, because this fix would have turned a wrong path into an overwrite.']
+  - decision: '2026-12-27 — Watchtower pause/resume included'
+    chose: '`web/blueprints/cron.py` gets the target, project root and fw path from `lib/cron-registry.sh`; an install that fails is logged instead of silently ignored.'
+    rationale: 'it is not a caller of `cron_install_target`, but it wrote the same second file (reproduced before the fix), and the expected outcome is that no worktree can create one.'
+    alternatives_rejected: ['changing only the file name there, because the main file would then have received worktree paths.']
+  - decision: '2026-12-27 — Left open: `fw audit schedule install` without a registry'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/cron-registry.sh'
+  - '.agentic-framework/web/blueprints/cron.py'
+  - '.fabric/components/tests-unit-t5987_cron_target_main_checkout.yaml'
+  - '.tasks/active/T-5987-cron-install-from-a-linked-worktree-crea.md'
+  - 'lib/cron-registry.sh'
+  - 'tests/unit/t5987_cron_target_main_checkout.bats'
+  - 'web/blueprints/cron.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T16:23:45'
+    action: 'T-5987: a project''s deployed crontab is named for the main checkout, from any worktree (cron install, status, Watchtower pause/resume)'
+  - time: '2026-12-27T16:29:36'
+    action: 'T-5987: criteria met; component card for the new test'
+  - time: '2026-12-27T17:27:32'
+    action: 'T-5987: verification uses the task-scoped vendor check (a parallel worker''s drift tripped the close)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 4 commit(s), 117 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [bug, cron, field]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 117
+  commits: 5
+  files_changed: 11
+  lines_added: 1149
+  lines_removed: 46
+  footprint_refreshed_at: '2026-12-27T16:49:13Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5987-cron-install-from-a-linked-worktree-crea.md
+generated_by: context-agent-hybrid
