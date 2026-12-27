@@ -1,0 +1,87 @@
+# ============================================================================
+# EPISODIC MEMORY - T-6010: v1.8.16 full-suite comparison: be.124 (a4351d2fb) vs v1.8.15
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T22:40:37Z
+# ============================================================================
+
+task_id: T-6010
+task_name: "v1.8.16 full-suite comparison: be.124 (a4351d2fb) vs v1.8.15"
+workflow_type: test
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-27T20:27:25Z
+completed: 2026-12-27T22:40:18Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T21:27:49+01:00
+last_commit: 2026-12-27T23:39:07+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  context and criteria (v1.8.16 suite comparison). v1.8.16 full-suite comparison (be.124 vs v1.8.15): 9 tip-only failures attributed, 6 tasks filed
+
+# Key outcomes
+outcomes:
+  - 'Both suites run to completion, as in T-4246: fresh clones of a4351d2fb and 0230eeb9e under `.context/scratch/v1816/{tip,base}`, `agents/audit/unit-suite.sh` in each with its own report directory and lock; reports kept under `.context/scratch/v1816/reports/`'
+  - 'Report written: side-by-side table (files, tests, failed, skipped, timeouts, wall time per leg), failing-on-both list, control-only list, and a tip-only table with an attribution for every entry; every tip-only failure rerun alone at least once, with the result recorded'
+  - 'Every tip-only failure attributed to the release diff has its own task filed (one bug, one task), named in the table; none is fixed in this task'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.tasks/active/T-6010-v1816-full-suite-comparison-be124-a4351d.md'
+  - '.tasks/active/T-6013-consumer-projects-would-commit-contextwo.md'
+  - '.tasks/active/T-6014-t3673-init-test-expects-only-two-seeded-.md'
+  - '.tasks/active/T-6015-live-repo-audit-lint-flags-three-tests-t.md'
+  - '.tasks/active/T-6016-t4426-live-tmux-attach-test-fails-when-t.md'
+  - '.tasks/active/T-6017-t5854-round-5-test-commits-without-a-git.md'
+  - '.tasks/active/T-6018-seat-isolation-recorder-calls-a-seat-not.md'
+  - 'docs/reports/T-6010-full-suite-comparison.md'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T21:27:49'
+    action: 'T-6010: context and criteria (v1.8.16 suite comparison)'
+  - time: '2026-12-27T23:39:07'
+    action: 'T-6010: v1.8.16 full-suite comparison (be.124 vs v1.8.15): 9 tip-only failures attributed, 6 tasks filed'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 132 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [release, v1.8.16]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 132
+  commits: 3
+  files_changed: 11
+  lines_added: 2767
+  lines_removed: 11
+  footprint_refreshed_at: '2026-12-27T22:41:05Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-6010-v1816-full-suite-comparison-be124-a4351d.md
+generated_by: context-agent-hybrid

@@ -6,10 +6,10 @@ description: >
   the base release, every test failing only on the tip attributed to the release diff
   or shown flaky/environmental. Method as T-4246 (docs/reports/T-4246-full-suite-comparison.md).
 
-status: started-work
+status: work-completed
 workflow_type: test
 owner: agent
-horizon: now
+horizon: null
 tags: [release, v1.8.16]
 components: []
 related_tasks: []
@@ -40,8 +40,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T20:27:25Z
-last_update: '2026-12-27T20:28:03Z'
-date_finished:
+last_update: 2026-12-27T22:40:18Z
+date_finished: 2026-12-27T22:40:18Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -381,3 +381,21 @@ test "$(grep -oE 'T-601[3-8]' docs/reports/T-6010-full-suite-comparison.md | sor
 
 ### 2026-12-27T20:28:01Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-27T22:40:18Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-f4af8675
+- **Timestamp:** 2026-12-27T22:40:21Z
+- **Catalogue:** v1.3-seed
+- **Overall:** CONCERN
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** 1
+
+**Per-AC findings:**
+
+- **AC#1 (Agent)** — Both suites run to completion, as in T-4246: fresh clones of a4351d2fb and 0230eeb9e under `.context/scratch/v1816/{tip,base}`, `agents/audit/unit-suite.sh` in each with its own report directory and l
+  - **AC-verify-mismatch** (narrow, heuristic) — `path=agents/audit/unit-suite.sh in: Both suites run to completion, as in T-4246: fresh clones of a4351d2fb and 0230eeb9e under `.context/scratch/v1816/{tip,base}`, `agents/audit/unit-sui`
