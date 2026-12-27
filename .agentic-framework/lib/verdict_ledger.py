@@ -3813,6 +3813,18 @@ _REGISTERS = frozenset(str(p) for p in (
 #: (lib/evidence_store.py), whose files are named by the hash of their content.
 _EVIDENCE_RE = re.compile(rf"{re.escape(REPORT_DIR)}/(?:T-\w+/[^/]+|blobs/[0-9a-f]{{64}}\.webp)")
 _ABSENT, _PLAIN = "000000", "100644"
+#: What the framework writes under .context/reviews/ and does NOT count as a review record.
+_OTHER_REVIEW_FILES = frozenset(f".context/reviews/{n}.jsonl" for n in (
+    "accepted-misses", "human-ac-ticks", "restatements", "standing-delegations"))
+
+#: T-5972 (ring20): a project may keep append-only review files of its own, and names them, one by one, in
+#: REVIEW_RECORD_FILES. A commit that only adds whole lines to them is a review record like one that adds
+#: rows to _REGISTERS. The list is read ONLY from .framework.yaml as committed at HEAD: it takes effect for
+#: every commit in the history when it is declared, and for none once it is withdrawn. Unlike
+#: RELEASE_ARTIFACT_PATHS it need not have been declared at the commit itself, because it is no licence to
+#: leave a change unread: each commit is still judged by what it did to the file.
+_RECORD_KEY = "REVIEW_RECORD_FILES"
+_REVIEWS_DIR = ".context/reviews/"
 
 
 class _Change(NamedTuple):
@@ -3883,6 +3895,39 @@ def _blobs(root: Path, oids: list[str]) -> dict[str, bytes]:
     return got
 
 
+def _record_file_fault(path: str) -> str:
+    """'' when a project may declare `path` in REVIEW_RECORD_FILES, else why not."""
+    if path.startswith("/") or {"", ".", ".."} & set(path.removesuffix("/").split("/")) \
+            or any(c in path for c in "*?[]{}~$\\"):
+        return "must be a plain relative path (no leading /, no . or .., no globs or variables)"
+    if not path.startswith(_REVIEWS_DIR):
+        return f"is not under {_REVIEWS_DIR}"
+    if path.endswith("/"):
+        return "must be a file, not a directory"
+    if path in _REGISTERS or path in _OTHER_REVIEW_FILES or f"{path}/".startswith(f"{REPORT_DIR}/"):
+        return "is the framework's own, which has its own rule"
+    return ""
+
+
+def declared_record_files(root: Path) -> tuple[frozenset[str], list[tuple[str, str]]]:
+    """(accepted files, [(entry, why refused)]) from REVIEW_RECORD_FILES as committed at HEAD. None when
+    git gives no .framework.yaml, which leaves such a commit work."""
+    rc, text = _git_out(root, "show", "HEAD:./.framework.yaml")     # ./ : the project's, not the repository's
+    entries = _declared_entries(text, _RECORD_KEY) if rc == 0 else []
+    bad = [(e, why) for e in entries if (why := _record_file_fault(e))]
+    return frozenset(entries) - {e for e, _ in bad}, bad
+
+
+def _adds_lines(root: Path, c: _Change) -> bool:
+    """Whether change `c` of a plain file only added whole lines after what was there, which is unchanged
+    and ended in a whole line. The lines are the project's own: they need not be JSON."""
+    if c.mode != _PLAIN or c.old_mode not in (_PLAIN, _ABSENT):
+        return False
+    body = _blobs(root, [c.new] if c.old_mode == _ABSENT else [c.old, c.new])
+    then, now = body.get(c.old, b""), body[c.new]
+    return now.startswith(then) and all(not b or b.endswith(b"\n") for b in (then, now))
+
+
 def _added_rows(root: Path, changes: list[_Change]) -> list[bytes | None]:
     """For each change of a log, the whole rows it appended; None when it did anything else to the
     file."""
@@ -3906,17 +3951,19 @@ def _by_the_judge(c: commit_records.Commit) -> bool:
 
 def _records_only(root: Path, c: commit_records.Commit, paths: list[str]) -> bool:
     """Whether commit `c`, which changed `paths`, is a review record and not work (T-5879 round 3):
-    every change adds whole rows to one of _REGISTERS, or adds a new evidence report as a plain file.
-    Rewriting or deleting either, any other file under .context/reviews/, a path outside the project,
+    every change adds whole rows to one of _REGISTERS, adds a new evidence report as a plain file, or
+    adds whole lines to a file the project declared (REVIEW_RECORD_FILES, `declared_record_files`; T-5972).
+    Rewriting or deleting any of them, any other file under .context/reviews/, a path outside the project,
     a merge, and an answer git cannot give are work.
 
     A commit by _JUDGE_IDENTITY is one only when it is what `commit_run_end` makes: rows their writers
     append (`_foreign_row`) added to the logs of _RUN_END_ROWS, and nothing else (round 5)."""
     try:
         own = [_in_project(_prefix(root), f) for f in paths]
+        others = {f for f in own if not (f in _REGISTERS or _EVIDENCE_RE.fullmatch(f))}
+        if not own or any(map(_record_file_fault, others)) or others and others - declared_record_files(root)[0]:
+            return False
     except (HistoryUnreadable, *RUN_ERRORS):
-        return False
-    if not own or not all(f in _REGISTERS or _EVIDENCE_RE.fullmatch(f) for f in own):
         return False
     key = (str(root), c.sha)
     if key not in _RECORDS_ONLY:
@@ -3925,7 +3972,8 @@ def _records_only(root: Path, c: commit_records.Commit, paths: list[str]) -> boo
             logs = [x for x in changes if x.path in _REGISTERS]
             added = _added_rows(root, logs)
             ok = bool(changes) and None not in added and all(
-                _EVIDENCE_RE.fullmatch(x.path) and (x.old_mode, x.mode) == (_ABSENT, _PLAIN)
+                (x.old_mode, x.mode) == (_ABSENT, _PLAIN) if _EVIDENCE_RE.fullmatch(x.path)
+                else x.path in others and _adds_lines(root, x)
                 for x in changes if x.path not in _REGISTERS)
             if ok and _by_the_judge(c):
                 ok = len(logs) == len(changes) and all(
@@ -5561,19 +5609,20 @@ _ARTIFACT_PROTECTED = ("lib/", "bin/", "agents/", "web/", "policy/", "tests/", "
                        ".fabric/")
 
 
+def _declared_entries(text: str, key: str) -> list[str]:
+    """The space- or comma-separated entries of `key` in the text of a .framework.yaml."""
+    raw = next((ln.split(":", 1)[1] for ln in text.splitlines() if ln.startswith(f"{key}:")), "")
+    return raw.strip().strip("'\"").replace(",", " ").split()
+
+
 def declared_release_artifacts(root: Path, rev: str = "HEAD") -> tuple[tuple[str, ...], list[tuple[str, str]]]:
     """(accepted prefixes, [(entry, why refused)]) from RELEASE_ARTIFACT_PATHS as committed at `rev`."""
     rc, text = _git_out(root, "show", f"{rev}:.framework.yaml")
     if rc != 0:
         return (), []
-    raw = ""
-    for line in text.splitlines():
-        if line.startswith(f"{_ARTIFACT_KEY}:"):
-            raw = line.split(":", 1)[1].strip().strip("'\"")
-            break
     ok: list[str] = []
     bad: list[tuple[str, str]] = []
-    for e in raw.replace(",", " ").split():
+    for e in _declared_entries(text, _ARTIFACT_KEY):
         why = ""
         if not e.endswith("/"):
             why = "must be a directory ending in /"
@@ -8836,6 +8885,12 @@ def audit(root: Path | None = None) -> tuple[int, list[str]]:
         downs.append(f"INFO release artifacts declared ({_ARTIFACT_KEY}, exempt from verdict "
                      f"staleness): " + " ".join(_arts))
     downs += [f"WARN {_ARTIFACT_KEY} entry {e!r} ignored: {why}" for e, why in _refused]
+    # T-5972: a declared review file can make a commit a record instead of work; show it.
+    _files, _refused = declared_record_files(root)
+    if _files:
+        downs.append(f"INFO review record files declared ({_RECORD_KEY}, a commit that only adds whole "
+                     f"lines to them is not work): " + " ".join(sorted(_files)))
+    downs += [f"WARN {_RECORD_KEY} entry {e!r} ignored: {why}" for e, why in _refused]
     odd = _unmatchable_lines(root)
     downs += odd
     # the last line is the one `fw audit` always shows
