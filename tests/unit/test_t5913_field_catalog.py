@@ -57,7 +57,7 @@ def test_required_objects_and_sources():
     assert {"Task", "InceptionDecision", "Session", "Handover", "Dispatch", "Verdict",
             "Tier0Approval", "Arc", "RestartSignal", "PushState", "DispatchWorkflow", "BusResult",
             "Tier0ActionRequest", "Tier0CommandApproval", "BypassEntry", "Learning", "Decision",
-            "Observation"} <= entities
+            "Observation", "Pattern", "Episodic", "ResearchReport"} <= entities
     for ref, r in ROWS.items():
         assert r["sources"] and all((ROOT / s).is_file() for s in r["sources"]), ref
         assert r["description"], ref
@@ -92,6 +92,10 @@ def test_a_new_value_in_the_code_reaches_the_catalog(tree, path, old, new, ref, 
 @pytest.mark.parametrize("path,old,new,says", [
     (fc.TASK_MD, "horizon: now", "horizon: now\nurgency: high", "Task.urgency"),              # new field
     (fc.TASK_MD, "date_finished:", "finished_on:", "Task.date_finished: no owner"),           # renamed
+    (fc.EPISODIC, "duration_days: $", "review_days: 1\nduration_days: $", "Episodic.review_days"),    # new field
+    (fc.PATTERN, "    date_learned: $", "    learned_on: $", "Pattern.date_learned"),               # renamed
+    (fc.INC_WEB, '_extract_section(artifact_body, "Recom', '_extract_section(artifact_body, "Adv',
+     "ResearchReport.recommendation"),                                                         # no longer read
     ("lib/arc.sh", "ARC_STATES=(", "STATES=(", "Arc.status: no allowed values"),              # reader finds nothing
     ("lib/resolver.py", '{"retry_of_dispatch_id":', '{"retry_of":', "Dispatch.retry_of_dispatch_id"),
 ])
