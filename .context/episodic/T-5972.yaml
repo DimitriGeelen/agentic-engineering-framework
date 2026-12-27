@@ -1,0 +1,101 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5972: be.122 regression: honest October review rows in a consumer ledger now fail as 'introduced by producer' because the records-only rule narrowed
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T08:51:58Z
+# ============================================================================
+
+task_id: T-5972
+task_name: "be.122 regression: honest October review rows in a consumer ledger now fail as 'introduced by producer' because the records-only rule narrowed"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-27T00:10:32Z
+completed: 2026-12-27T08:41:18Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T01:10:32+01:00
+last_commit: 2026-12-27T02:17:45+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  filed — be.122 regression: a consumer's honest October review rows fail as 'introduced by producer' (field report). context and criteria — root cause found with ring20 (their own append-only review file); declared review files, like T-5079's release paths. a project declares its own append-only review files (REVIEW_RECORD_FILES); a commit that only adds whole lines to them is a review record, not work. report, RCA, verification and decisions; criterion 1 left open (declaration read at HEAD only). criterion 1 reworded to the HEAD rule (accepted after reading the diff)
+
+# Key outcomes
+outcomes:
+  - 'A `.framework.yaml` key, REVIEW_RECORD_FILES, declares extra append-only review files, read as committed at HEAD (a declaration at the judged commit cannot be required: the commits it must clear predate the key; see Decisions); only plain file paths under `.context/reviews/` that are not the framework''s own are accepted, anything else refused with a reason and WARNed by the audit'
+  - '`_records_only` counts a pure append of whole lines (no deletion, no change to existing lines) to a declared file like a ledger append; a rewrite, deletion or undeclared file stays work'
+  - 'Tests reproduce ring20''s case: a review commit with evidence + ledger appends + a five-line append to an undeclared parked-observations.yaml makes the reviewer a producer; declared, it does not; a commit that edits an existing line of the declared file is still work; T-764''s evidence rewrite is still work'
+  - 'Our own ledger: `fw audit` verdict-ledger result unchanged (0 failures); T-5879/T-5892/T-5904 tests green; vendored copy in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-27 — which revision the declaration is read at'
+    chose: 'HEAD only. A declaration at HEAD covers every commit in the history; one withdrawn at HEAD covers none; an uncommitted file or an env var never counts.'
+    rationale: 'ring20''s review commits are from October and the key did not exist then. Requiring it at those commits too would never unblock them, which is this task''s Expected outcome. A late declaration is safe here: each commit is still judged by what it did to the file, so only whole added lines in one named file under `.context/reviews/` become a record. RELEASE_ARTIFACT_PATHS needs both revisions because it leaves whole directories unread.'
+    alternatives_rejected: ['declared at the commit AND at HEAD, as criterion 1 words it (it contradicts the Expected outcome). Criterion 1 is left unticked: its author should accept the HEAD rule by rewording it. - **Accepted (orchestrator, criterion author, 2026-12-27):** reworded criterion 1 to the HEAD rule after reading the diff; the exemption admits only whole added lines to named non-framework files under `.context/reviews/`, the audit prints the declared list, and withdrawal makes those commits work again.']
+  - decision: '2026-12-27 — the framework''s own review files cannot be declared'
+    chose: 'refuse `_REGISTERS`, the evidence tree, and `accepted-misses`, `human-ac-ticks`, `restatements` and `standing-delegations` (`.jsonl`).'
+    rationale: 'those have their own, stricter rule (whole JSON rows, new files only, or always work); a declaration would loosen it.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/lib/config.sh'
+  - '.agentic-framework/lib/verdict_ledger.py'
+  - '.agentic-framework/web/blueprints/config.py'
+  - '.tasks/active/T-5972-be122-regression-honest-october-review-r.md'
+  - 'docs/reports/T-5972-declared-review-files.md'
+  - 'lib/config.sh'
+  - 'lib/verdict_ledger.py'
+  - 'tests/unit/test_t5972_declared_review_files.py'
+  - 'web/blueprints/config.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T01:10:32'
+    action: 'T-5972: filed — be.122 regression: a consumer''s honest October review rows fail as ''introduced by producer'' (field report)'
+  - time: '2026-12-27T01:21:24'
+    action: 'T-5972: context and criteria — root cause found with ring20 (their own append-only review file); declared review files, like T-5079''s release paths'
+  - time: '2026-12-27T01:52:38'
+    action: 'T-5972: a project declares its own append-only review files (REVIEW_RECORD_FILES); a commit that only adds whole lines to them is a review record, not work'
+  - time: '2026-12-27T01:55:02'
+    action: 'T-5972: report, RCA, verification and decisions; criterion 1 left open (declaration read at HEAD only)'
+  - time: '2026-12-27T02:17:45'
+    action: 'T-5972: criterion 1 reworded to the HEAD rule (accepted after reading the diff)'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 5 commit(s), 510 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: []
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 510
+  commits: 6
+  files_changed: 12
+  lines_added: 1023
+  lines_removed: 39
+  footprint_refreshed_at: '2026-12-27T08:52:26Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5972-be122-regression-honest-october-review-r.md
+generated_by: context-agent-hybrid
