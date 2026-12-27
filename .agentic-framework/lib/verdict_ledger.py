@@ -3950,14 +3950,25 @@ def _by_the_judge(c: commit_records.Commit) -> bool:
 
 
 def _may_cite(row: dict | None, path: str) -> bool:
-    """Whether a line of VERDICTS cites `path`, itself or a directory it is in. A line that is no row, or
-    whose evidence is not of the shape the recorder writes, may."""
+    """Whether a line of VERDICTS cites the report `path`, itself or a directory it is in. A line that is no
+    row, or whose evidence is not of the shape the recorder writes, may. That shape is a list of texts in
+    `evidence`, and an object in `evidence_sha256`. Only a missing `evidence_sha256` is let pass: rows older
+    than it have none. A missing `evidence`, and null in either, are not that shape.
+
+    The recorder keeps a path as the reviewer spelled it, and asks where it leads for a green row only. So a
+    path that is absolute or leads out of the project may cite anything, letter case is ignored, and a file
+    of the report's own name cites it from any folder (T-5982 round 3)."""
     if row is None:
         return True
-    ev, hashes = row.get("evidence") or [], row.get("evidence_sha256") or {}
+    ev, hashes = row.get("evidence"), row.get("evidence_sha256", {})
     if not isinstance(ev, list) or not isinstance(hashes, dict) or not all(isinstance(e, str) for e in ev):
         return True
-    return any(n in (".", path) or path.startswith(f"{n}/") for n in map(os.path.normpath, [*ev, *hashes]))
+    want = path.casefold()
+    for n in (os.path.normpath(e.strip()).casefold() for e in (*ev, *hashes)):
+        if n in (".", "..") or n.startswith(("/", "~", "\\", "../")) or want.startswith(f"{n}/") \
+                or os.path.basename(n) == os.path.basename(want):
+            return True
+    return False
 
 
 def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, changes: list[_Change],
@@ -3986,14 +3997,15 @@ def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, chang
     Raises when git cannot answer. The registry and HEAD can change, so the answer is not kept."""
     log = next((x for x in changes if x.path == str(VERDICTS)), None)
     added = _added_rows(root, [log])[0] if log else None
-    rows = _jsonl(added or b"")
-    if not rows or not all(map(_is_verdict, rows)):
+    *lines, rest = _split_lines(added or b"")
+    rows = [r for r in map(_parse_bytes, lines) if r is not None]
+    if rest or not rows or len(rows) != len(lines) or not all(map(_is_verdict, rows)):
         return False
     did, task = str(rows[0]["dispatch_id"]), str(rows[0]["task"])
     worker = worker_identity(did)
     if {c.author.strip(), c.committer.strip()} != {worker} or any(
             (r["dispatch_id"], r["task"], r.get("worker")) != (did, task, worker) for r in rows) \
-            or _provenance_fault(root, task, rows[0]):
+            or any(_provenance_fault(root, task, r) for r in rows):
         return False
     own = re.compile(rf"{re.escape(f'{REPORT_DIR}/{task}/')}AC[0-9]+-{re.escape(did)}\.md")
     if not all(own.fullmatch(x.path) and x.old_mode == _PLAIN and x.mode in (_PLAIN, _ABSENT)
@@ -4003,10 +4015,12 @@ def _judge_rewrites_its_own_evidence(root: Path, c: commit_records.Commit, chang
     dropped = [x for x in rewrites if not any(x.path in r["evidence"] for r in rows)]
     uncited = [x.path for x in dropped]
     kept = [x.new for x in dropped if x.mode != _ABSENT]
-    if any(_blobs(root, kept).values()) or any(_may_cite(r, f) for r in rows for f in uncited):
+    now = _blobs(root, kept)
+    if any(now.get(oid) != b"" for oid in kept) or any(_may_cite(r, f) for r in rows for f in uncited):
         return False
-    before = b"" if log.old_mode == _ABSENT else _blobs(root, [log.old])[log.old]
-    if any(_may_cite(_parse_bytes(raw), f) for raw in _split_lines(before) if raw.strip() for f in files):
+    before = b"" if log.old_mode == _ABSENT else _blobs(root, [log.old]).get(log.old)
+    if before is None or any(_may_cite(_parse_bytes(raw), f)
+                             for raw in _split_lines(before) if raw.strip() for f in files):
         return False
     for v in _versions(root, VERDICTS, _head_checked(root)):
         cited = {f for ln in v.added for f in files if _may_cite(_parse(ln), f)}
@@ -4027,7 +4041,8 @@ def _records_only(root: Path, c: commit_records.Commit, paths: list[str]) -> boo
     the project, a merge, and an answer git cannot give are work.
 
     A commit by _JUDGE_IDENTITY is one only when it is what `commit_run_end` makes: rows their writers
-    append (`_foreign_row`) added to the logs of _RUN_END_ROWS, and nothing else (round 5)."""
+    append (`_foreign_row`) added to the logs of _RUN_END_ROWS, and nothing else (round 5). That is asked
+    first, so the exception for a judge's own reports is never open to it (T-5982 round 3)."""
     try:
         own = [_in_project(_prefix(root), f) for f in paths]
         others = {f for f in own if not (f in _REGISTERS or _EVIDENCE_RE.fullmatch(f))}
@@ -4046,14 +4061,14 @@ def _records_only(root: Path, c: commit_records.Commit, paths: list[str]) -> boo
                 x in rewrites or (x.old_mode, x.mode) == (_ABSENT, _PLAIN) if _EVIDENCE_RE.fullmatch(x.path)
                 else x.path in others and _adds_lines(root, x)
                 for x in changes if x.path not in _REGISTERS)
-            if ok and rewrites:
-                return _judge_rewrites_its_own_evidence(root, c, changes, rewrites)
-            if ok and _by_the_judge(c):
+            if ok and _by_the_judge(c):         # first: the stricter rule holds for a rewrite too
                 ok = len(logs) == len(changes) and all(
                     Path(x.path) in _RUN_END_ROWS and not _foreign_row(Path(x.path), rows)
                     for x, rows in zip(logs, added))
+            elif ok and rewrites:
+                return _judge_rewrites_its_own_evidence(root, c, changes, rewrites)
             _RECORDS_ONLY[key] = ok
-        except (HistoryUnreadable, *RUN_ERRORS):
+        except (HistoryUnreadable, KeyError, *RUN_ERRORS):      # KeyError: an answer without a blob asked for
             return False
     return _RECORDS_ONLY[key]
 

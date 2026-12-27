@@ -58,8 +58,7 @@ def _is_work(root, who=JUDGE):
     return bool(vl.is_producer(who, found))
 
 
-@pytest.fixture
-def drafts(repo):
+def _start(repo):
     """The judge is dispatched, and drafts of three of its reports are in the history already, uncited."""
     _mk_task(repo, "".join(TASTE.replace("summary", f"summary {n}") for n in range(1, 5)))
     _put(repo, "notes.md", "notes v1\n")
@@ -70,6 +69,11 @@ def drafts(repo):
     _commit(repo, "sweep: reviews", "Operator")
     assert not _is_work(repo)
     return repo
+
+
+@pytest.fixture
+def drafts(repo):
+    return _start(repo)
 
 
 def _ring20(root, who=JUDGE, extra=()):
@@ -445,3 +449,267 @@ def test_no_answer_is_work(drafts, monkeypatch, fn):
         raise vl.HistoryUnreadable("no answer")
     monkeypatch.setattr(vl, fn, fail)
     assert not vl._records_only(drafts, c, paths)
+
+
+# ── round 3: what the two reviews of round 2 found ───────────────────────────
+
+def _is_record(root, sha):
+    c = next(x for x in vl._every_commit(root) if x.sha == sha)
+    return vl._records_only(root, c, vl._commit_paths_of(root, c))
+
+
+@pytest.mark.parametrize("email", [vl._JUDGE_IDENTITY, f"{vl._JUDGE_IDENTITY}@aef.local"])
+@pytest.mark.parametrize("role", ["AUTHOR", "COMMITTER"])
+def test_the_stricter_rule_of_the_run_end_identity_comes_first(drafts, role, email):
+    """Both names are the worker's; only one email is that identity's."""
+    sha = _ring20(drafts, who={**_ident(JUDGE), f"GIT_{role}_EMAIL": email})
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+GOOD = {"evidence": ["notes.md"], "evidence_sha256": {"notes.md": "0" * 64}}
+BAD_SHAPES = {
+    **{f"evidence-{json.dumps(v)}": {**GOOD, "evidence": v}
+       for v in (False, True, 0, 1, "", "notes.md", {}, {"notes.md": 1}, None, [0], [None], [["notes.md"]])},
+    **{f"hashes-{json.dumps(v)}": {**GOOD, "evidence_sha256": v}
+       for v in (False, True, 0, 1, "", "notes.md", [], ["notes.md"], None)},
+    "no-evidence": {"evidence_sha256": {}},
+}
+
+
+def _older_row(root, fields):
+    """A line of the ledger from before the judge's commit, committed by a sweep."""
+    row = {"id": "V-20260101-00000001", "task": TID, "ac": 1, **fields}
+    _put(root, str(vl.VERDICTS), json.dumps(row) + "\n")
+    _commit(root, "sweep", "Operator")
+
+
+def _rewrite_or_drop(root, what):
+    """The judge's commit: AC1 rewritten and cited, or emptied and cited by no row of the commit."""
+    if what == "rewrite":
+        _verdict(root, 1, "final\n")
+    else:
+        _put(root, _rep(1), "")
+        _verdict(root, 2, "final\n")
+    return _commit(root, f"{TID}: verdict", JUDGE)
+
+
+WHAT = pytest.mark.parametrize("what", ["rewrite", "drop"])
+
+
+@WHAT
+@pytest.mark.parametrize("fields", BAD_SHAPES.values(), ids=BAD_SHAPES)
+def test_an_older_row_of_a_shape_the_recorder_never_writes_may_cite_it(drafts, fields, what):
+    _older_row(drafts, fields)
+    assert not _is_record(drafts, _rewrite_or_drop(drafts, what)) and _is_work(drafts)
+
+
+@WHAT
+@pytest.mark.parametrize("fields", [GOOD, {"evidence": ["notes.md"]}, {"evidence": [], "evidence_sha256": {}}],
+                         ids=["whole", "older-than-the-hashes", "cites-nothing"])
+def test_an_older_row_that_cites_something_else_does_not_matter(drafts, fields, what):
+    _older_row(drafts, fields)
+    assert _is_record(drafts, _rewrite_or_drop(drafts, what)) and not _is_work(drafts)
+
+
+SPELLINGS = {
+    "absolute": "/srv/project/.context/reviews",
+    "home": "~/project",
+    "leads-out": "../project/.context/reviews",
+    "leads-out-later": "docs/../../project",
+    "letter-case": _rep(1).upper(),
+    "directory-letter-case": f"{vl.REPORT_DIR}/{TID}".upper(),
+    "padded": f" {_rep(1)} ",
+    "through-another-folder": f"linked/AC1-{DID}.md",
+}
+
+
+@WHAT
+@pytest.mark.parametrize("path", SPELLINGS.values(), ids=SPELLINGS)
+def test_another_spelling_in_an_older_row_may_cite_it(drafts, path, what):
+    _older_row(drafts, {"evidence": [path], "evidence_sha256": {}})
+    assert not _is_record(drafts, _rewrite_or_drop(drafts, what)) and _is_work(drafts)
+
+
+def test_the_recorder_keeps_the_spelling_it_was_given(drafts):
+    """Why the spellings above are possible: a row that is not green may cite any text."""
+    cites = [f"/elsewhere/{_rep(1)}", f"./{_rep(1)}", _rep(1).upper(), f" {_rep(1)} "]
+    row = vl.record(TID, 1, "amber", reviewer=f"{JUDGE}:claude", dispatch_id=DID, guidance="look again",
+                    digest=vl.criterion_digest(_crit(drafts, 1)), evidence=cites,
+                    rung="rung-1-same-vendor-independent", root=drafts)
+    assert row["evidence"] == cites
+
+
+@WHAT
+def test_a_report_cited_only_by_its_hash_is_cited(drafts, what):
+    _older_row(drafts, {"evidence": ["notes.md"], "evidence_sha256": {_rep(1): "0" * 64}})
+    assert not _is_record(drafts, _rewrite_or_drop(drafts, what)) and _is_work(drafts)
+
+
+@DROPS
+def test_a_dropped_report_that_a_row_of_the_commit_cites_only_by_its_hash_is_work(drafts, how):
+    _verdict(drafts, 2, "final\n")
+    _rewrite_rows(drafts, evidence_sha256={_rep(2): "0" * 64, _rep(1): "0" * 64})
+    _drop(drafts, 1, how)
+    assert not _is_record(drafts, _commit(drafts, f"{TID}: verdict", JUDGE)) and _is_work(drafts)
+
+
+def _blob(root, rev, rel):
+    return subprocess.run(["git", "rev-parse", f"{rev}:{rel}"], cwd=root, capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def test_new_content_that_git_no_longer_has_is_not_an_emptied_report(drafts):
+    _put(drafts, _rep(1), "new content no row cites\n")
+    _verdict(drafts, 2, "final\n")
+    sha = _commit(drafts, f"{TID}: verdict", JUDGE)
+    oid = _blob(drafts, sha, _rep(1))
+    (drafts / ".git" / "objects" / oid[:2] / oid[2:]).unlink()
+    with pytest.raises(vl.HistoryUnreadable):       # never absent from the answer, never None
+        vl._blobs(drafts, [_blob(drafts, sha, _rep(2)), oid])
+    assert not _is_record(drafts, sha)
+
+
+@pytest.mark.parametrize("which, answer", [
+    ("the-dropped-report", "absent"), ("the-dropped-report", "none"), ("the-ledger-before", "absent"),
+    ("the-ledger-before", "none"), ("everything", "absent")])
+def test_an_answer_without_a_blob_is_work(drafts, monkeypatch, which, answer):
+    _older_row(drafts, GOOD)
+    before = _blob(drafts, "HEAD", str(vl.VERDICTS))
+    sha = _rewrite_or_drop(drafts, "drop")
+    assert _is_record(drafts, sha)
+    lost = {"the-dropped-report": _blob(drafts, sha, _rep(1)), "the-ledger-before": before}.get(which)
+    real = vl._blobs
+
+    def partial(root, oids):
+        got = real(root, oids)
+        if which == "the-ledger-before" and len(oids) > 1:
+            return got                              # `_added_rows`, which reads the ledger too
+        gone = [o for o in got if lost in (None, o)]
+        return {o: None if o in gone else b for o, b in got.items() if answer == "none" or o not in gone}
+    monkeypatch.setattr(vl, "_blobs", partial)
+    assert not _is_record(drafts, sha)
+
+
+@pytest.mark.parametrize("side", ["dropped-by-the-merge", "withdrawn-before-the-merge"])
+@WHAT
+def test_a_citing_row_on_a_side_branch_whose_register_did_not_survive_is_seen(drafts, what, side):
+    """`merge -s ours` leaves the register as it is on main. A walk that follows only the parent with the
+    same register never sees the side branch."""
+    main = subprocess.run(["git", "branch", "--show-current"], cwd=drafts, capture_output=True, text=True,
+                          check=True).stdout.strip()
+    _git(drafts, "checkout", "-q", "-b", "side")
+    _verdict(drafts, 1, None)
+    cites = _commit(drafts, f"{TID}: verdict", JUDGE)
+    if side.startswith("withdrawn"):
+        (drafts / vl.VERDICTS).unlink()
+        _commit(drafts, "withdraw", "Operator")
+    _git(drafts, "checkout", "-q", main)
+    sha = _rewrite_or_drop(drafts, what)
+    assert _is_record(drafts, sha)
+    ours = (drafts / vl.VERDICTS).read_text()
+    _git(drafts, "merge", "-q", "-m", "merge side", "-s", "ours", "side", env=_ident("Operator"))
+    assert (drafts / vl.VERDICTS).read_text() == ours
+    simplified = subprocess.run(["git", "rev-list", "HEAD", "--", str(vl.VERDICTS)], cwd=drafts, text=True,
+                                capture_output=True, check=True).stdout.split()
+    assert cites not in simplified                  # the shape the review asked about
+    assert not _is_record(drafts, sha) and _is_work(drafts)
+
+
+def test_every_added_row_must_have_its_dispatch(drafts, monkeypatch):
+    _verdict(drafts, 1, "final\n")
+    last = _verdict(drafts, 2, "final\n")
+    sha = _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert _is_record(drafts, sha)
+    real = vl._provenance_fault
+    monkeypatch.setattr(vl, "_provenance_fault", lambda root, task, row:
+                        "no" if row["id"] == last["id"] else real(root, task, row))
+    assert not _is_record(drafts, sha)
+
+
+BAD_LINES = pytest.mark.parametrize("line", ["not a row", "[]", '{"cut": ', ""],
+                                    ids=["no-json", "no-object", "cut-short", "blank"])
+
+
+@BAD_LINES
+def test_a_line_of_the_commit_that_is_no_row_is_work(drafts, line):
+    _verdict(drafts, 1, "final\n")
+    with (drafts / vl.VERDICTS).open("a") as fh:
+        fh.write(line + "\n")
+    assert not _is_record(drafts, _commit(drafts, f"{TID}: verdict", JUDGE)) and _is_work(drafts)
+
+
+@BAD_LINES
+def test_the_rule_itself_reads_every_added_line(drafts, monkeypatch, line):
+    """`_added_rows` refuses such a line before the rule is asked; the rule does not lean on that."""
+    _verdict(drafts, 1, "final\n")
+    sha = _commit(drafts, f"{TID}: verdict", JUDGE)
+    assert _is_record(drafts, sha)
+    real = vl._added_rows
+    monkeypatch.setattr(vl, "_added_rows", lambda root, changes: [
+        b + line.encode() + b"\n" if x.path == str(vl.VERDICTS) else b
+        for x, b in zip(changes, real(root, changes))])
+    assert not _is_record(drafts, sha)
+
+
+def test_rows_of_one_dispatch_on_two_tasks_name_no_judge(drafts):
+    _verdict(drafts, 1, "final\n")
+    _verdict(drafts, 2, "final\n")
+    f = drafts / vl.VERDICTS
+    rows = [json.loads(ln) for ln in f.read_text().splitlines()]
+    rows[1]["task"], rows[1]["judgement"]["judged"] = "T-10", "T-10#AC2"
+    assert not any(map(vl._structural_fault, rows))
+    f.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert not _is_record(drafts, _commit(drafts, f"{TID}: verdict", JUDGE)) and _is_work(drafts)
+
+
+def _hand_row(root, ac, body):
+    """A report and its row, written without the recorder: it cannot read the task of a project below the
+    top of its repository (`_task_text_at`), and the rule reads committed rows whoever wrote them."""
+    if body is not None:
+        _put(root, _rep(ac), body)
+    who = f"{JUDGE}:claude"
+    row = {"id": f"V-20260101-0000000{ac}", "task": TID, "ac": ac, "ac_digest": "d", "outcome": "green",
+           "verdict": vl._STATE["green"], "reviewer": who, "rung": "rung-1-same-vendor-independent",
+           "dispatch_id": DID, "worker": JUDGE, "evidence": [_rep(ac)], "evidence_sha256": {_rep(ac): "0" * 64},
+           "judgement": {"contract": "judge_verdict/1", "judge": who, "state": vl._STATE["green"],
+                         "judged": f"{TID}#AC{ac}"}}
+    assert vl._is_verdict(row)
+    with (root / vl.VERDICTS).open("a") as fh:
+        fh.write(json.dumps(row) + "\n")
+
+
+@pytest.fixture
+def below(tmp_path, monkeypatch):
+    """A project below the top of its repository."""
+    sub = tmp_path / "a" / "project"
+    sub.mkdir(parents=True)
+    monkeypatch.setenv("PROJECT_ROOT", str(sub))
+    monkeypatch.setenv("FRAMEWORK_ROOT", str(Path(vl.__file__).resolve().parent.parent))
+    _git(tmp_path, "init", "-q")
+    rt.seed_launcher(sub)
+    return _start(sub)
+
+
+def _below_commit(root, *extra):
+    """AC1 emptied, AC2 rewritten and cited."""
+    _put(root, _rep(1), "")
+    _hand_row(root, 2, "final\n")
+    return _commit(root, f"{TID}: verdict", JUDGE, ".context/reviews", *extra)
+
+
+def test_the_rule_in_a_project_below_the_top_of_its_repository(below):
+    assert _is_record(below, _below_commit(below)) and not _is_work(below)
+
+
+@pytest.mark.parametrize("rel", ["x.txt", str(vl.VERDICTS), _rep(1)],
+                         ids=["a-file", "the-register-there", "a-report-there"])
+def test_a_file_outside_the_project_beside_it_is_work(below, rel):
+    top = below.parent.parent
+    _put(top, rel, "{}\n")
+    assert not _is_record(below, _below_commit(below, f"../../{rel}")) and _is_work(below)
+
+
+def test_an_earlier_row_of_a_project_below_the_top_cites_it(below):
+    _hand_row(below, 1, None)
+    assert _is_record(below, _commit(below, f"{TID}: verdict", JUDGE))
+    assert not _is_record(below, _below_commit(below)) and _is_work(below)

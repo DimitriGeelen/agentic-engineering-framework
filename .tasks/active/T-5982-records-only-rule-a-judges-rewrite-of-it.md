@@ -42,7 +42,7 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T13:27:48Z
-last_update: 2026-12-27T15:07:56Z
+last_update: 2026-12-27T15:25:23Z
 date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
@@ -407,6 +407,17 @@ bin/fw vendor self --check --task T-5982
 - **Chose:** no row the commit started from, adds itself, or that any commit in HEAD's history added, before, after or beside it. A row that cites a directory holding the file, and a line that cannot be read, count as citing it.
 - **Why:** the answer is worked out again on every read, so a row recorded later that cites the dropped report makes the commit work from then on.
 - **Limit:** a later row on a ref that HEAD does not reach is not seen until it is merged. The parallel-branch check of round 1 has the same limit.
+
+### 2026-12-27 — round 3: the findings of the two-vendor review of round 2
+- **1, run-end identity (codex HIGH, claude-code LOW):** `_records_only` now asks `_by_the_judge` first, so a commit with that identity in any name or email keeps the stricter rule and never reaches the new exception.
+- **2, malformed evidence fields (codex MEDIUM):** `_may_cite` looks at the raw values. `evidence` must be a list of texts and `evidence_sha256` an object; anything else may cite any file, null included. Only a missing `evidence_sha256` is let pass, because rows recorded before T-3581 round 4 have none. A missing `evidence` is not: the recorder has always written it.
+- **3, emptiness check (both):** every blob asked for must be in the answer and be exactly `b""`. `_blobs` already raised for a missing object, never leaving it out or giving None; the rule no longer relies on that. `KeyError` was not caught; `_records_only` now treats it as work.
+- **4, history walk (claude-code 1):** no change. `_versions` already walks with `--full-history` and refuses a merge that loses a parent's rows. Pinned with two `merge -s ours` shapes; all four cases fail when `--full-history` is taken out.
+- **5, provenance (claude-code 4):** asked for every added row, not only the first. It reads only the dispatch and the task, which the rows share, so no real commit is judged differently.
+- **6, the commit's own lines (claude-code 5):** the rule parses each one and refuses any that is no row. `_added_rows` already refused such a commit before the rule was asked, so again no real commit is judged differently.
+- **7, spelling of paths (claude-code 6):** the recorder does NOT store canonical paths. It keeps the text it was given; only a green row's paths must be relative, inside the project and existing, and even those may be spelled `./x`. So an absolute path, one from `~` and one that leads out of the project may cite any report; letter case and surrounding blanks are ignored; and a file of the report's own name counts from any folder, which covers a linked folder. **Limit:** a link of another name that leads to the report, or a linked folder cited as a folder, is not recognised; a green row that did so fails its own hash check once the report changes.
+- **8, test gaps:** added: rows of one dispatch on two tasks, a project below the top of its repository, and a report cited only through `evidence_sha256`. The code already held for all three.
+- **Seen beside it, not changed here:** `record` cannot be used in a project below the top of its repository when a green row's required strength is read: `_task_text_at` asks `git show <rev>:<path>` with a path from the project, not from the repository. It refuses, so nothing is let through. The tests for such a project write their rows by hand.
 
 ## Decision
 
