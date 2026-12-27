@@ -1,0 +1,81 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5977: Fabric vocabulary lint crashes (TypeError) on a depended_by entry with no type: instead of reporting a finding
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T11:50:22Z
+# ============================================================================
+
+task_id: T-5977
+task_name: "Fabric vocabulary lint crashes (TypeError) on a depended_by entry with no type: instead of reporting a finding"
+workflow_type: build
+enrichment_status: auto-complete  # Mechanical task — AC checked, no decisions to record
+
+# Timeline
+created: 2026-12-27T11:34:00Z
+completed: 2026-12-27T11:48:20Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T12:40:33+01:00
+last_commit: 2026-12-27T12:40:33+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  fabric vocab lint reports an edge with no usable type: instead of crashing
+
+# Key outcomes
+outcomes:
+  - '`lint()` reports a `depended_by` or `depends_on` entry whose `type:` is missing or not a string as a finding naming the card and target, and does not raise; such an entry is not compared in the generated-vs-have check'
+  - '`normalize.py --lint` on a fixture with such entries prints the `##VOCAB_FINDINGS##` line and exits as it does for other findings; the consumer audit grades it WARN (T-5616), not "did not run"'
+  - 'A test reproduces 010''s case (entries with `relationship:` and no `type:`) and fails on the code before the fix; existing T-5608/T-5616/T-5619/T-5620 tests stay green; vendored copy in sync'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  # No decisions recorded (mechanical task or old template)
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/fabric/lib/normalize.py'
+  - '.tasks/active/T-5977-fabric-vocabulary-lint-crashes-typeerror.md'
+  - 'agents/fabric/lib/normalize.py'
+  - 'tests/unit/test_t5977_lint_untyped_edges.py'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T12:40:33'
+    action: 'T-5977: fabric vocab lint reports an edge with no usable type: instead of crashing'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 1 commit(s), 14 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [be122-field, bug]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 14
+  commits: 2
+  files_changed: 7
+  lines_added: 305
+  lines_removed: 15
+  footprint_refreshed_at: '2026-12-27T11:50:41Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5977-fabric-vocabulary-lint-crashes-typeerror.md
+generated_by: context-agent-hybrid

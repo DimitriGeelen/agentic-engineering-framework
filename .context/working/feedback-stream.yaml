@@ -66602,3 +66602,21 @@ scan_id: R-99ca6208
 task_id: T-5976
 payload:
   task_file: .tasks/active/T-5976-t5962-cron-schedule-test-runs-full-fw-do.md
+---
+kind: scan_emitted
+timestamp: '2026-12-27T11:50:04Z'
+scan_id: R-6d2b09a8
+task_id: T-5977
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-27T11:50:04Z'
+scan_id: R-6d2b09a8
+task_id: T-5977
+payload:
+  task_file: .tasks/active/T-5977-fabric-vocabulary-lint-crashes-typeerror.md
