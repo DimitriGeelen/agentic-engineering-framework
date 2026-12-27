@@ -1,0 +1,102 @@
+# ============================================================================
+# EPISODIC MEMORY - T-5985: docs-daily default job rewrites a consumer's tracked vendored docs (generator writes under FRAMEWORK_ROOT)
+# ============================================================================
+# STATUS: AUTO-GENERATED
+# Hybrid episodic: git-mined timeline/metrics + task-file decisions/AC.
+# Generated: 2026-12-27T15:47:55Z
+# ============================================================================
+
+task_id: T-5985
+task_name: "docs-daily default job rewrites a consumer's tracked vendored docs (generator writes under FRAMEWORK_ROOT)"
+workflow_type: build
+enrichment_status: complete  # AC checked + decisions recorded
+
+# Timeline
+created: 2026-12-27T14:23:43Z
+completed: 2026-12-27T15:39:25Z
+duration_days: 0
+updates_count: 3
+first_commit: 2026-12-27T16:24:03+01:00
+last_commit: 2026-12-27T16:29:42+01:00
+
+# Summary (auto-generated from git commit messages)
+summary: |
+  no default cron job writes the framework's docs into a consumer's vendored tree. criterion 4 met, every verification line passes
+
+# Key outcomes
+outcomes:
+  - 'In a consumer (FRAMEWORK_ROOT is a vendored `.agentic-framework/` under the project), neither `fw init`, `fw cron restore-defaults [--apply]` nor audit.sh''s schedule template adds docs-daily; the framework repo''s own registry and docs-daily are unchanged. Choose between (a) leaving docs-daily out of consumer defaults and (b) pointing the generator at the project''s own cards and an untracked output; record the choice and why in Decisions'
+  - 'Defence in depth: `generate-component.sh` (or `fw docs --all`) refuses, with a clear message and a non-zero exit, to write under a vendored `.agentic-framework/` unless DOCGEN_OUTPUT_DIR names somewhere else'
+  - '`fw doctor` WARNs in a consumer whose registry still has an active docs-daily writing into the vendored tree, naming `fw cron pause docs-daily` (or the removal)'
+  - 'Tests: the consumer case for each surface above, the framework-repo control case, and the existing T-5962/T-5968 tests (including "default set covers the same jobs as audit.sh''s pre-registry template", updated deliberately if the set changes); vendored copy in sync; cron registry check `out=$(bin/fw doctor 2>&1); echo "$out" | grep -q "Cron registry in sync" && ! echo "$out" | grep -q "Cron registry edited but not generated"` passes'
+
+# Challenges (auto-detected from git: commits with fix/revert/bug/error)
+challenges:
+  # No challenges detected in commit messages
+
+# Decisions (task file Decisions section, joined with decisions.yaml by task id — T-4193)
+decisions:
+  - decision: '2026-12-27 — consumer defaults'
+    chose: '(a) docs-daily leaves the default set and audit.sh''s pre-registry template altogether. The framework repo keeps it through its own tracked registry, which these texts do not feed.'
+    rationale: 'the job documents the framework''s components, which a consumer gets ready-made with each upgrade.'
+    alternatives_rejected: ['(b) pointing the generator at the project''s cards and an untracked output: a new feature nobody asked for, whose output nobody reads. Also a "framework repo only" condition in both texts: that repo has a registry, so the branch would never run.']
+  - decision: '2026-12-27 — a docs job in a pre-registry crontab that `fw upgrade` imports'
+    chose: 'import it paused, with the reason printed, when the project has a vendored fw. Active jobs already in a registry are not changed; doctor WARNs and names `fw cron pause <id>`.'
+    rationale: 'the generator now refuses that job, so importing it active would schedule a daily failure. T-5962 already imports lines it cannot run safely as paused.'
+    alternatives_rejected: ['dropping the line (T-5962 promises that no old job disappears).']
+  - decision: '2026-12-27 — scope of the generator''s refusal'
+    chose: 'refuse on the output path (absolute and symlink-resolved), for `--all` and for a single card.'
+    rationale: 'both write the same tracked tree, and DOCGEN_OUTPUT_DIR pointing back inside is the same damage.'
+
+# Artifacts (auto-mined from git --name-only)
+artifacts:
+  - '.agentic-framework/agents/audit/audit.sh'
+  - '.agentic-framework/agents/docgen/generate-component.sh'
+  - '.agentic-framework/bin/fw'
+  - '.agentic-framework/lib/cron-seed.sh'
+  - '.tasks/active/T-5985-docs-daily-default-job-rewrites-a-consum.md'
+  - 'agents/audit/audit.sh'
+  - 'agents/docgen/generate-component.sh'
+  - 'bin/fw'
+  - 'lib/cron-seed.sh'
+  - 'tests/fixtures/t5962-old-crontab.sh'
+  - 'tests/unit/t5962_consumer_cron_schedule.bats'
+  - 'tests/unit/t5985_docs_daily_not_in_consumers.bats'
+
+# Timeline (auto-mined from git log)
+git_timeline:
+  - time: '2026-12-27T16:24:03'
+    action: 'T-5985: no default cron job writes the framework''s docs into a consumer''s vendored tree'
+  - time: '2026-12-27T16:29:42'
+    action: 'T-5985: criterion 4 met, every verification line passes'
+
+# What worked well (requires judgment — [TODO] if enrichment_status is pending)
+successes:
+  # Completed successfully in 2 commit(s), 75 min
+
+# Related tasks
+related_tasks:
+  blocked: []
+  absorbed: []
+  spawned: []
+
+# Tags for retrieval
+tags: [be123-field, bug, cron]
+
+# Passive metrics (derived automatically — do not edit)
+metrics:
+  # git_mining: ok = the four counters below are measurements.
+  #             skipped = git could not be reached from PROJECT_ROOT; the
+  #             counters are null (absent measurement), NOT zero (T-3129).
+  git_mining: ok
+  wall_clock_minutes: 75
+  commits: 3
+  files_changed: 15
+  lines_added: 478
+  lines_removed: 45
+  footprint_refreshed_at: '2026-12-27T15:48:14Z'
+  footprint_refreshed_by_commit: pre-commit
+
+# Metadata
+source_file: /opt/999-Agentic-Engineering-Framework/.tasks/completed/T-5985-docs-daily-default-job-rewrites-a-consum.md
+generated_by: context-agent-hybrid
