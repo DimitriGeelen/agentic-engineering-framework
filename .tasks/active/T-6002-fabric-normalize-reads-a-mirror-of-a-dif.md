@@ -1,8 +1,11 @@
 ---
 id: T-6002
-name: "Fabric normalize reads a mirror of a different kind (invoked-by here, used-by there) literally"
+name: "Fabric normalize reads a mirror of a different kind (invoked-by here, used-by
+  there) literally"
 description: >
-  Left open by T-6000: a source card's depended_by mirror of a flipped edge is now read as the same relation only when the kinds match; a mirror under a different kind is still read literally and can produce a reversed edge.
+  Left open by T-6000: a source card's depended_by mirror of a flipped edge is now
+  read as the same relation only when the kinds match; a mirror under a different
+  kind is still read literally and can produce a reversed edge.
 
 status: captured
 workflow_type: build
@@ -38,8 +41,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T17:49:28Z
-last_update: 2026-12-27T17:49:28Z
-date_finished: null
+last_update: '2026-12-27T18:00:48Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +53,17 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+cost_estimate_proposed:
+  - ts: '2026-12-27T18:00:48Z'
+    estimator: bvp-estimator-v1-heuristic
+    cost_estimate:
+      blast_radius:
+      tier: 2
+      effort: 8
+    rationale: blast_radius=? 
+      (no-components-no-fabric-paths-UNMEASURED-not-zero); tier=2 
+      (workflow:build); effort=8 (lines=303,acs=4)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-6002: Fabric normalize reads a mirror of a different kind (invoked-by here, used-by there) literally
