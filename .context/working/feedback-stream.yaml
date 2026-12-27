@@ -66512,3 +66512,21 @@ scan_id: R-e31ca16e
 task_id: T-5910
 payload:
   task_file: .tasks/active/T-5910-judge-can-propose-a-restatement-longer-t.md
+---
+kind: scan_emitted
+timestamp: '2026-12-27T00:08:01Z'
+scan_id: R-318fb091
+task_id: T-5911
+payload:
+  overall: PASS
+  finding_count: 0
+  suppressed_count: 0
+  auto_ticked_count: 0
+  catalogue_version: v1.3-seed
+---
+kind: verdict_recorded
+timestamp: '2026-12-27T00:08:01Z'
+scan_id: R-318fb091
+task_id: T-5911
+payload:
+  task_file: .tasks/active/T-5911-designer-0560-re-pin-after-v1816-and-re-.md
