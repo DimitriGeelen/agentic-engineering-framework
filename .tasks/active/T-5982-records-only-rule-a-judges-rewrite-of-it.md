@@ -103,6 +103,7 @@ bvp_scores_proposed:
 - [x] `_records_only` admits a commit whose evidence changes are rewrites, emptyings or deletions of files named for the commit's own judge worker id (taken from the commit author or the rows' recorded worker, whichever the ledger already trusts for producer checks), only when the same commit adds the verdict rows that cite them; the decision point is one function with a docstring naming this task and the operator ruling
 - [x] Still work: another worker's evidence file; an own-file rewrite with no verdict row in the commit; an own-file rewrite after an EARLIER commit's verdict cited that file; any non-records path; a merge
 - [x] Tests reproduce ring20's 14734e388 shape (passes) and each "still work" case (fails); they fail on the code before the fix where the case is new; all T-5879, T-5892, T-5904 and T-5972 tests stay green; our ledger audit 0 failures; vendored copy in sync
+- [ ] Operator ruling "1" (see Decisions): in the same kind of commit, the judge may also empty or delete its own report (`AC<n>-<its dispatch id>.md`) that no verdict row in any commit (earlier, later, or on a parallel branch) cites; emptied or deleted only, never new content. Tests: ring20's full 14734e388 shape (AC1 emptied and uncited; AC2, AC3 rewritten and cited; AC4 added; three rows) passes; an uncited own report given new content is work; an uncited own report emptied by a commit that adds no verdict row is work; a report emptied that a LATER row cites is work
 - [ ] Two-vendor isolated review (codex + claude-code) of the change finds no unresolved HIGH or MEDIUM issue; bundle and findings under `.context/private/security/T-5982/`
 
 ### Human
@@ -399,6 +400,8 @@ bin/fw vendor self --check --task T-5982
 
 ### 2026-12-27 — open: ring20's emptied report
 - The rule needs every rewritten or emptied report to be cited by a row of the same commit. ring20's commit has three such reports and three rows, which fits, but its rows were not seen here. If no row cites the emptied report, that commit stays work. ring20 can check with `git show 14734e388 -- .context/reviews/verdicts.jsonl`.
+- **Answered (ring20 msg 69fecde6):** the three rows cite AC2, AC3 and AC4 only, each with a sha256. No row in any commit, earlier or later, cites the AC1 file that 14734e388 emptied. So the rule as built leaves that commit work.
+- **Operator ruling 2026-12-27**, choosing between also allowing a judge to empty or delete its own report that no verdict row ever cites, and keeping the rule as built: "1" (allow it). Scope as put to the operator: the file is named for that judge's own dispatch; no verdict row in any commit, earlier, later or on a parallel branch, cites it; it is only emptied or deleted, never given new content; the commit still meets every other condition (one judge, signed dispatch, rows it adds).
 
 ## Decision
 
