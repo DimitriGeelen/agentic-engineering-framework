@@ -14,6 +14,7 @@ setup() {
     TEST_TEMP_DIR="$(mktemp -d)"; export TEST_TEMP_DIR
     export CONSUMER="$TEST_TEMP_DIR/My_Proj"
     export FW_CRON_INSTALL_DIR="$TEST_TEMP_DIR/cron.d"
+    export FW_DOCTOR_SMOKE=0   # T-3933: no smoke probe inside unit tests
     mkdir -p "$CONSUMER/.context/cron" "$FW_CRON_INSTALL_DIR"
     git -C "$CONSUMER" init -q
     git -C "$CONSUMER" config user.email t@example.com
