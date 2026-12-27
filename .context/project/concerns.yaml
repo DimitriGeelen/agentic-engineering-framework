@@ -6240,3 +6240,17 @@ concerns:
   status: open
   created: 2026-12-10
   last_reviewed: 2026-12-10
+- id: G-144
+  type: gap
+  title: Framework PreToolUse gates fail open when their script crashes, fails to start or times out
+  description: 'Claude Code (hooks reference, checked 2026-12-27) lets a PreToolUse call proceed when its hook exits with any code other than 2, fails to start, prints invalid JSON or times out, unless the hook entry sets onFailure: "block" (v2.1.295+; this host runs 2.1.358). Our .claude/settings.json has 90 hook commands and none sets onFailure; fw hook-wiring propose (lib/hook_wiring.py) can only write {type, command}. So a gate that does not catch its own failure and exit 2 (a missing interpreter, a broken path, a timeout) lets the action through with only a "hook failed" notice.'
+  severity: high
+  status: open
+  detected_in: T-6012
+  observed: '2026-12-27'
+  reported_by: AEF-ontology-agent (msg d49cbfbe, while building a fail-closed project gate)
+  blast_radius: every framework and consumer project; every PreToolUse gate (Tier 0, task gate, budget gate, Human-AC and hook-wiring guards, ...)
+  detection_gap: nothing checks the hook entries for onFailure, and a gate's own tests run the script directly, never through a failing launch
+  what_remains: T-6012 decides which gates fail closed, adds --on-failure block to hook-wiring propose and the enforcement baseline, and prepares the operator's runme (operator wires hooks, T-5403)
+  created: 2026-12-27
+  last_reviewed: 2026-12-27
