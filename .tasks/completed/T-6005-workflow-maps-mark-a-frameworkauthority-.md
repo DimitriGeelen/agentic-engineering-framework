@@ -6,18 +6,18 @@ description: >
   Inception: Workflow maps: mark a Framework/Authority lane for framework-performed
   steps, or measure io across all activities instead
 
-status: started-work
+status: work-completed
 workflow_type: inception
 owner: human
-horizon: now
+horizon: null
 tags: []
 components: []
 related_tasks: []
 waiting_on: agent
 revisit_at: 2027-01-03
 created: 2026-12-27T18:31:33Z
-last_update: '2026-12-27T18:45:35Z'
-date_finished:
+last_update: 2026-12-27T19:24:34Z
+date_finished: 2026-12-27T19:24:34Z
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── Inception scoring exception (T-2186 Slice 2 / T-2188). See 050-Inceptions.md §Scoring Exception. ──
@@ -112,15 +112,15 @@ Choice (operator's): (a) add a Framework · Authority lane to our maps and move 
 
 ### Agent
 <!-- @auto-tick-on-decide -->
-- [ ] Problem statement validated
+- [x] Problem statement validated
 <!-- @auto-tick-on-decide -->
-- [ ] Assumptions tested
+- [x] Assumptions tested
 <!-- @auto-tick-on-decide -->
-- [ ] Recommendation written with rationale
+- [x] Recommendation written with rationale
 
 ### Human
 <!-- @auto-tick-on-decide -->
-- [ ] [REVIEW] Review exploration findings and approve go/no-go decision
+- [x] [REVIEW] Review exploration findings and approve go/no-go decision
   **Steps:**
   1. Run: `fw task review T-XXX` (opens Watchtower with recommendation, assumptions, research artifacts)
   2. Review the Agent Recommendation section and go/no-go criteria evaluation
@@ -179,7 +179,11 @@ Choice (operator's): (a) add a Framework · Authority lane to our maps and move 
 
 ## Decision
 
-<!-- Filled at completion via: fw inception decide T-XXX go|no-go --rationale "..." -->
+**Decision**: GO
+
+**Rationale**: Our maps draw the agent passing its own gates (the completion checks and archive sit in "Agent · Initiative"), which contradicts the constitution's three actors; two of our maps (tier0-escalation, github-pr-intake) already draw an authority lane. Both independent seats (codex, claude-code, 2026-12-27) recommend (c) staged with the same outcome-based rule: a step belongs to the actor that determines its outcome, not the one that triggers it. Plan: (1) ask 832 for the additive "io (all activities)" figure, per lane; (2) adopt the rule; (3) pilot on aef-task-lifecycle, reason recorded per moved step, second reviewer classifies independently; (4) then the other seven maps and a re-check of github-pr-intake's ci and panel lanes; (5) propose to 832 a regression check for a step that loses its io between versions.
+
+**Date**: 2026-12-27T19:24:34Z
 
 ## Updates
 
@@ -188,3 +192,30 @@ Choice (operator's): (a) add a Framework · Authority lane to our maps and move 
 
 ### 2026-12-27T18:31:49Z — status-update [task-update-agent]
 - **Change:** status: captured → started-work
+
+### 2026-12-27T19:24:34Z — inception-decision [inception-workflow]
+- **Action:** Recorded inception decision
+- **Decision:** GO
+- **Rationale:** Our maps draw the agent passing its own gates (the completion checks and archive sit in "Agent · Initiative"), which contradicts the constitution's three actors; two of our maps (tier0-escalation, github-pr-intake) already draw an authority lane. Both independent seats (codex, claude-code, 2026-12-27) recommend (c) staged with the same outcome-based rule: a step belongs to the actor that determines its outcome, not the one that triggers it. Plan: (1) ask 832 for the additive "io (all activities)" figure, per lane; (2) adopt the rule; (3) pilot on aef-task-lifecycle, reason recorded per moved step, second reviewer classifies independently; (4) then the other seven maps and a re-check of github-pr-intake's ci and panel lanes; (5) propose to 832 a regression check for a step that loses its io between versions.
+
+### 2026-12-27T19:24:34Z — status-update [task-update-agent]
+- **Change:** status: started-work → work-completed
+- **Reason:** Inception decision: GO
+
+## Reviewer Verdict (v1.5)
+
+- **Scan ID:** R-9ee161a0
+- **Timestamp:** 2026-12-27T19:24:37Z
+- **Catalogue:** v1.3-seed
+- **Overall:** PASS
+- **Scope:** static anti-pattern scan; PASS means no anti-pattern was found, not that the criteria hold
+- **Needs Human:** no
+- **Findings:** none
+
+## Recommendation Verdict (v1.0)
+
+- **Scan ID:** RC-4e5ebfe4
+- **Timestamp:** 2026-12-27T19:24:37Z
+- **Overall:** UNVERIFIED
+- **Claims:** 0
+- No verifiable claims found in ## Recommendation
