@@ -20,7 +20,7 @@ notice() { ( source "$ROOT/lib/release-tags.sh"; release_be_upgrade_notice "$1" 
     run notice v1.8.16-be.200
     [ "$status" -eq 0 ]
     local line printed want
-    line=$(grep -F 'sparse-checkout set --no-cone ' <<<"$output")
+    line=$(grep -F 'git -C <dir> sparse-checkout set --no-cone /' <<<"$output")
     printed=$(sed 's/.*sparse-checkout set --no-cone //' <<<"$line" | tr ' ' '\n' | sed '/^$/d')
     want=$(bash "$ROOT/bin/fw" vendor --print-includes --upgrade | sed 's|^|/|')
     [ -n "$want" ]
@@ -57,4 +57,16 @@ notice() { ( source "$ROOT/lib/release-tags.sh"; release_be_upgrade_notice "$1" 
     run notice v1.8.16-be.200
     [ "$status" -eq 0 ]
     grep -qF 'Reusing a clone from an earlier tag? Check out v1.8.16-be.200, then run the sparse-checkout line above again' <<<"$output"
+}
+
+@test "T-5974: the notice prints the --stdin route with the same patterns, one per line" {
+    run notice v1.8.16-be.200
+    [ "$status" -eq 0 ]
+    grep -qF 'git -C <dir> sparse-checkout set --no-cone --stdin < <file>' <<<"$output"
+    local one stdin
+    one=$(grep -F 'git -C <dir> sparse-checkout set --no-cone /' <<<"$output" \
+          | sed 's/.*sparse-checkout set --no-cone //' | tr ' ' '\n' | sed '/^$/d')
+    stdin=$(awk '/--stdin < <file>/{f=1; next} f && /^      \//{sub(/^ +/, ""); print; next} f{exit}' <<<"$output")
+    [ -n "$stdin" ]
+    [ "$stdin" = "$one" ]
 }

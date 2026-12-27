@@ -1,10 +1,18 @@
 ---
 id: T-5974
-name: "The be-tag notice's sparse-checkout line is refused by the project-boundary hook in consumers; print the --stdin form"
+name: "The be-tag notice's sparse-checkout line is refused by the project-boundary
+  hook in consumers; print the --stdin form"
 description: >
-  Field report 150-skills-manager (msg fad0116e, be.122 WORKS): in a consumer with the T-559 project-boundary hook, the notice's 'git -C <dir> sparse-checkout set --no-cone /bin /lib ... /VERSION' line is refused ('Outside-path argument /.context/designer/projects': leading-slash patterns read as outside paths). Writing the patterns to a file and running 'git sparse-checkout set --no-cone --stdin < patterns.txt' works. lib/release-tags.sh:70 prints the line. Print the --stdin form (a heredoc or printf into the command, or a patterns file) in the notice and in fw vendor --print-includes guidance; test the printed form passes the boundary hook. In be.123.
+  Field report 150-skills-manager (msg fad0116e, be.122 WORKS): in a consumer with
+  the T-559 project-boundary hook, the notice's 'git -C <dir> sparse-checkout set
+  --no-cone /bin /lib ... /VERSION' line is refused ('Outside-path argument /.context/designer/projects':
+  leading-slash patterns read as outside paths). Writing the patterns to a file and
+  running 'git sparse-checkout set --no-cone --stdin < patterns.txt' works. lib/release-tags.sh:70
+  prints the line. Print the --stdin form (a heredoc or printf into the command, or
+  a patterns file) in the notice and in fw vendor --print-includes guidance; test
+  the printed form passes the boundary hook. In be.123.
 
-status: captured
+status: started-work
 workflow_type: build
 owner: claude-code
 horizon: now
@@ -38,8 +46,8 @@ related_tasks: []
 #                                 # session from consuming the captured→started-work transition the demo
 #                                 # worker expects to drive. Origin OBS-057.
 created: 2026-12-27T00:24:59Z
-last_update: 2026-12-27T00:24:59Z
-date_finished: null
+last_update: '2026-12-27T00:26:14Z'
+date_finished:
 # revisit_at: YYYY-MM-DD          # T-1451: set on DEFER decisions to enable G-053 daily revisit scan
 # revisit_evidence_needed:        # T-1451: one-line description of what evidence makes the revisit actionable
 # ── BVP scoring fields (T-1918, arc-006). See docs/reports/T-1915-bvp-inception.md for semantics. ──
@@ -50,6 +58,23 @@ date_finished: null
 #                                 # from bvp_scores: on any driver (M3 v2-delta). Shape: list of timestamped entries.
 # cost_estimate:                  # F8 composite: 0.6×blast_radius + 0.3×tier + 0.1×effort.
 #                                 # Q2 fallback: T-shirt S/M/L/XL mapped to 2/4/6/8 when blast_radius is not yet computable.
+bvp_scores_proposed:
+  - ts: '2026-12-27T00:26:14Z'
+    estimator: bvp-estimator-v1-heuristic
+    scores:
+      D1: 0
+      D2: 0
+      D3: 0
+      D4: 0
+      F-RECALL: 0
+      F-AUTONOMY: 0
+      F3: 0
+      F1: 0
+      F2: 0
+    rationale: D1=0 (no-signal); D2=0 (no-signal); D3=0 (no-signal); D4=0 
+      (no-signal); F-RECALL=0 (no-signal); F-AUTONOMY=0 (no-signal); F3=0 
+      (no-signal); F1=0 (no-signal); F2=0 (no-signal)
+    rubric_sha: e4a00f38e801
 ---
 
 # T-5974: The be-tag notice's sparse-checkout line is refused by the project-boundary hook in consumers; print the --stdin form
@@ -69,8 +94,8 @@ date_finished: null
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] `release_be_upgrade_notice` prints the `--stdin` alternative after the one-line form, with the same patterns one per line
-- [ ] A test pins the alternative and that its pattern list equals the one-line list; `t5656_be_notice_sparse_recipe.bats` and `t4500_be_notice_non_shallow.bats` stay green; vendored copy in sync
+- [x] `release_be_upgrade_notice` prints the `--stdin` alternative after the one-line form, with the same patterns one per line
+- [x] A test pins the alternative and that its pattern list equals the one-line list; `t5656_be_notice_sparse_recipe.bats` and `t4500_be_notice_non_shallow.bats` stay green; vendored copy in sync
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
@@ -257,6 +282,9 @@ date_finished: null
 # worker's uncommitted edit does not block your close; that drift is listed as
 # "in flight, not this task". The whole-tree `--check` stays for audit/pre-push.
 -->
+bash -n lib/release-tags.sh
+timeout 600 bats tests/unit/t5656_be_notice_sparse_recipe.bats tests/unit/t4500_be_notice_non_shallow.bats
+bin/fw vendor self --check --task T-5974
 
 ## RCA
 
@@ -354,3 +382,6 @@ date_finished: null
 - **Action:** Created task via task-create agent
 - **Output:** /opt/999-Agentic-Engineering-Framework/.tasks/active/T-5974-the-be-tag-notices-sparse-checkout-line-.md
 - **Context:** Initial task creation
+
+### 2026-12-27T00:26:11Z — status-update [task-update-agent]
+- **Change:** status: captured → started-work

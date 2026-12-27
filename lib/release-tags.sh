@@ -68,6 +68,12 @@ release_be_upgrade_notice() {
     echo "Field projects: upgrade from a partial clone of $tag (git 2.35+; only the files fw uses are fetched):"
     echo "  git clone --filter=blob:none --no-checkout --branch $tag <framework repo URL> <dir>"
     echo "  git -C <dir> sparse-checkout set --no-cone ${paths% }"
+    # T-5974 (150-skills-manager, be.122): a consumer's project-boundary hook reads the
+    # leading-slash patterns on that line as outside paths and refuses it. The same list
+    # through --stdin from a file passes.
+    echo "  Refused by a project-boundary hook (leading-slash patterns read as outside paths)? Save these lines to a file and run: git -C <dir> sparse-checkout set --no-cone --stdin < <file>"
+    local p
+    for p in ${paths% }; do echo "      $p"; done
     echo "  git -C <dir> checkout && <dir>/bin/fw upgrade /path/to/project"
     echo "  Building the list yourself with fw vendor --print-includes? First check out /bin/ and /policy/designer-pin.yaml."
     echo "  No --depth needed: the history is small, and fw upgrade fetches any it lacks."
