@@ -4070,18 +4070,18 @@ _NO_WIDTH_RE = re.compile("[\u200b-\u200d\u2060\ufeff]")
 _DASH_RE = re.compile("[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]")
 
 
-def _comparable(text: str) -> str:
+def _comparable(text: str, dash: str = "-") -> str:
     """`text` as the rule of `_mentions` compares it, a link's name too: `_folded`, without characters that have no
-    width, every dash as `-`, and every separator between two names (`//`, `/./`, a backslash) as one `/`."""
-    return _SLASHES_RE.sub("/", _folded(_DASH_RE.sub("-", _NO_WIDTH_RE.sub("", text))))
+    width, every dash as `dash`, and every separator between two names (`//`, `/./`, a backslash) as one `/`."""
+    return _SLASHES_RE.sub("/", _folded(_DASH_RE.sub(dash, _NO_WIDTH_RE.sub("", text))))
 
 
-def _readings(text: str) -> set[str]:
+def _readings(text: str, dash: str = "-") -> set[str]:
     """The ways `_mentions` reads a text, each `_comparable`: as it is, and with a blank for each line break or tab
     that is written out (`\\n`), for each character without a width, and for both. Else the `n` of `\\nT-9`, or the
     `x` of `x<no width>T-9`, would stand right before the task id."""
     unescaped = re.sub(r"\\[nrt]", " ", text)
-    return {_comparable(x) for t in (text, unescaped) for x in (t, _NO_WIDTH_RE.sub(" ", t))}
+    return {_comparable(x, dash) for t in (text, unescaped) for x in (t, _NO_WIDTH_RE.sub(" ", t))}
 
 
 @functools.lru_cache(maxsize=256)
@@ -4092,20 +4092,25 @@ def _mentions(path: str, links: frozenset[str]) -> Callable[[str, bool], bool]:
     2. it has the report's task id in it (`t-9`; not `t-90`, not `xt-9`). Not asked when the second argument says
        that the text is one of the own ids of a row on that very task (_OWN_IDS);
     3. it has REPORT_DIR in it, not followed at once by the folder of another task;
-    4. it has the last name of one of `links` in it;
+    4. it has the last name of one of `links` in it, as a whole part of a path: on each side of it is an end of the
+       text or a character that is no letter, digit, `.` or `-` (T-6019: `repo` is not in `repository`). In the
+       name any dash may stand for a `-`; beside it only a `-` itself is one, so `repo—` has the name;
     5. a word in it has a `/` and a character of a pattern, a variable or a home folder, or `..`.
-    There is no other condition on what stands around a name: each one that was tried let some spelling through."""
+    There is no other condition on what stands around a name: each one that was tried let some spelling through.
+    Limit of 4: a link's name with a full stop right after it (`see repo.`) is not seen."""
     want = _comparable(path)
     stem, task = os.path.basename(want).removesuffix(".md"), re.escape(want.split("/")[-2])
     named = re.compile(rf"(?<![a-z0-9]){task}(?![0-9])")
     folder = re.compile(rf"{re.escape(_comparable(REPORT_DIR))}(?!/(?!{task}(?![0-9]))t-[0-9])")
     last = {_comparable(x).rsplit("/", 1)[-1].strip() for x in links}
+    names = "|".join(re.escape(n).replace(r"\-", f"(?:-|{_DASH_RE.pattern})") for n in sorted(last))
+    # '' stands for a link whose name is not text: it can be any name, so every text may have it
+    linked = re.compile("" if "" in last else rf"(?<![^\W_])(?<![.-])(?:{names})(?![^\W_])(?![.-])")
 
     def may(text: str, own_id: bool = False) -> bool:
         return any(stem in t or not own_id and named.search(t) is not None or folder.search(t) is not None
-                   or any(n in t for n in last)
                    or any("/" in w and re.search(r"[*?\[\]{}$%~]|\.\.", w) for w in t.split())
-                   for t in _readings(text))
+                   for t in _readings(text)) or bool(last) and any(map(linked.search, _readings(text, r"\g<0>")))
     return may
 
 

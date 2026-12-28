@@ -1325,7 +1325,7 @@ def test_the_rows_own_ids_name_its_task_and_cite_nothing(drafts, at):
     def cites(more, links=(), task=TID):
         return vl._may_cite(drafts, sha, {"evidence": ["notes.md"], "task": task, **more}, _rep(1), frozenset(links))
     assert not cites(_at(at, one))
-    assert cites(_at(at, one), [f"x/{TID.lower()}"])
+    assert cites(_at(at, one), [f"x/{one}"]) and not cites(_at(at, one), [f"x/{one[1:]}", f"x/{one[:-1]}"])
     for bad in (f"{one} ", f"see {one}", f"{one}/x", f"AC1-{one}", [one], {"x": one}, {one: 1}):
         assert cites(_at(at, bad)), bad
     assert cites({"guidance": one}) and cites({"structured": _at(at, one)}) and cites({".".join(("x", *at)): one})
@@ -1336,11 +1336,12 @@ def test_the_rows_own_ids_name_its_task_and_cite_nothing(drafts, at):
 
 @pytest.mark.parametrize("field", sorted(k for k, in vl._NO_CITATION))
 def test_a_field_that_is_not_searched_is_let_pass_only_in_its_own_form(drafts, field):
-    """A link may have any name, one that is part of an id included."""
+    """A link may have any name, that of an id included."""
     form = {"id": "V-20260101-00000001", "ts": "2026-01-01T00:00:00Z", "task": TID, "ac_digest": "0" * 12,
             "revision": "0" * 40, "outcome": "green", "verdict": "green",
             "evidence_sha256": {"notes.md": "0" * 64}}[field]
-    links, sha = frozenset({"0", "green", "9"}), _head(drafts)
+    name = "0" * 64 if isinstance(form, dict) else form.lower()
+    links, sha = frozenset({"0", name, f"x{name}"}), _head(drafts)
     assert not vl._may_cite(drafts, sha, {"evidence": ["notes.md"], field: form}, _rep(1), links)
     for bad in (f"{form} ", f"x{form}") if isinstance(form, str) else ({"notes.md": "0"},):
         assert vl._may_cite(drafts, sha, {"evidence": ["notes.md"], field: bad}, _rep(1), links)
@@ -1676,3 +1677,59 @@ def test_an_earlier_row_that_names_only_a_link_beside_its_own_ids_cites_the_repo
         row[at[0]] = {**row.get(at[0], {}), at[1]: value} if at[1:] else value
     _older_row(_with_dash_link(drafts), row)
     assert _is_record(drafts, _change(drafts, how)) is record and _is_work(drafts) is not record
+
+
+# ── T-6019: a link's name counts only as a whole part of a path ──────────────
+
+#: The names of the links in the history of the project that ran the field check on its commit 14734e388.
+FIELD_LINKS = ("repo", "tsc", "esbuild", "js-yaml", "LATEST.md", "LATEST.yaml", "LATEST-CRON.yaml", "ccwww",
+               "claude-collective-design", "framework-mcp-manifest.json")
+#: The first three are texts of its rows, which have nothing to do with a report.
+NO_LINK = ("repoint them at a public https endpoint", "a public dns repoint", "docs/reports/T-3188-risk-matrix.md:36",
+           "repository", "the repos", "x-repo", "repo-x", "repo.git", "my.repo", "repo2", "2repo", "r\u00e9po \u00e9repo",
+           "LATEST.md.bak", "OLD-LATEST.md", "tsconfig", "js-yaml-types", "x\u2011repository")
+LINK = ("repo", "see repo/x", "see x/repo", "`repo`", "(repo)", "repo:3", "repo#3", "_repo_", "repo\u2014", "\u2014repo",
+        "\u201crepo\u201d", "the repo, twice", "Repo", "x\\repo", "repository of the repo", "done.\\nrepo", "x\u200brepo",
+        "re\u200bpo", "read LATEST.md", "latest.md:3", "js\u2011yaml", "js\u2014yaml\u2014", "LATEST\u2013CRON.yaml")
+
+
+@pytest.mark.parametrize("text, cites", [(t, False) for t in NO_LINK] + [(t, True) for t in LINK])
+def test_the_name_of_a_link_counts_only_as_a_whole_part_of_a_path(text, cites):
+    may = vl._mentions(_rep(1), frozenset(f"x/{vl._folded(n)}" for n in FIELD_LINKS))
+    assert may(text, False) is cites
+    assert not vl._mentions(_rep(1), frozenset())(text, False), "another rule finds it"
+
+
+def test_a_link_whose_name_is_not_text_may_be_in_every_text():
+    assert vl._mentions(_rep(1), frozenset({"", "repo"}))("x", False)
+
+
+@pytest.mark.parametrize("text", ["see repo.", "read LATEST.md."])
+def test_known_limit_a_full_stop_right_after_the_name_of_a_link(text):
+    """As asked for: a `.` is no boundary, else `LATEST.md.bak` would name `LATEST.md`."""
+    assert not vl._mentions(_rep(1), frozenset({"repo", "latest.md"}))(text, False)
+
+
+def _with_field_links(root):
+    for n in FIELD_LINKS:
+        _link(root, f"links/{n}", "elsewhere")
+    _commit(root, "links", "Operator", "links")
+    return root
+
+
+@CHANGES
+@pytest.mark.parametrize("said, record", [(NO_LINK[:4], True), (("see repo/x",), False)], ids=["words", "link"])
+def test_an_earlier_row_with_the_words_of_the_field_does_not_matter(drafts, said, record, how):
+    row = {**GOOD, "guidance": said[0], "ac_text": said[-1],
+           "structured": {"counter_search": {"searched": list(said), "found": said[0]}},
+           "check": {"criteria": {"1": {"items": [{"location": t} for t in said]}}}}
+    _older_row(_with_field_links(drafts), row)
+    assert _is_record(drafts, _change(drafts, how)) is record and _is_work(drafts) is not record
+
+
+@DROPS
+@pytest.mark.parametrize("said, record", [("a public dns repoint", True), ("see `repo`", False)], ids=["words", "link"])
+def test_a_later_row_with_the_words_of_the_field_does_not_matter(drafts, said, record, how):
+    sha = _change(_with_field_links(drafts), how)
+    _later_line(drafts, json.dumps({**GOOD, "guidance": said}))
+    assert _is_record(drafts, sha) is record and _is_work(drafts) is not record
