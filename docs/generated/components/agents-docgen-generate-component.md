@@ -13,7 +13,8 @@ T-364: Generates markdown reference docs from Component Fabric data
 Usage:
 fw docs [component-card.yaml]
 fw docs --all
-Output: docs/generated/components/{card-name}.md
+Output: docs/generated/components/{card-name}.md, or $DOCGEN_OUTPUT_DIR.
+In a consumer DOCGEN_OUTPUT_DIR is required (T-5985).
 
 ## Dependencies (2)
 
