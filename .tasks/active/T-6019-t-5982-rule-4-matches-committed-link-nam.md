@@ -90,13 +90,13 @@ bvp_scores_proposed:
 
 ### Agent
 <!-- Criteria the agent can verify (code, tests, commands). P-010 gates on these. -->
-- [ ] Rule 4 of `_mentions` matches a link's name only when each side of it is the start or end of the text or a character that is not a letter, digit, `.` or `-`, on the normalised text; rules 1, 2, 3 and 5 and the evidence fields are unchanged
-- [ ] New tests, failing on the code before: with a link named `repo`, the field's texts and "repository" do not cite; `see repo/x`, `` `repo` ``, `(repo)`, `repo:3`, `_repo_` and `repo—` do; `LATEST.md` cites and `LATEST.md.bak` does not
-- [ ] All T-5879, T-5892, T-5904, T-5972 and T-5982 tests pass, and `python3 lib/verdict_ledger.py audit` reports 0 failures
-- [ ] On a fixture with the field's link names, each example text that still cites is listed in Decisions with its rule
-- [ ] The row counts on our own ledger are measured again (round 9: 354 own task, 143 other, of 463)
-- [ ] The field-check command in Decisions has the same rule and agrees with `_may_cite` on all our rows
-- [ ] `bin/fw vendor self --check --task T-6019` is clean, and the review bundle is written and passes the leak check
+- [x] Rule 4 of `_mentions` matches a link's name only when each side of it is the start or end of the text or a character that is not a letter, digit, `.` or `-`, on the normalised text; rules 1, 2, 3 and 5 and the evidence fields are unchanged
+- [x] New tests, failing on the code before: with a link named `repo`, the field's texts and "repository" do not cite; `see repo/x`, `` `repo` ``, `(repo)`, `repo:3`, `_repo_` and `repo—` do; `LATEST.md` cites and `LATEST.md.bak` does not
+- [x] All T-5879, T-5892, T-5904, T-5972 and T-5982 tests pass, and `python3 lib/verdict_ledger.py audit` reports 0 failures
+- [x] On a fixture with the field's link names, each example text that still cites is listed in Decisions with its rule
+- [x] The row counts on our own ledger are measured again (round 9: 354 own task, 143 other, of 463)
+- [x] The field-check command in Decisions has the same rule and agrees with `_may_cite` on all our rows
+- [x] `bin/fw vendor self --check --task T-6019` is clean, and the review bundle is written and passes the leak check
 
 ### Human
 <!-- Criteria requiring human verification (UI/UX, subjective quality). Not blocking.
